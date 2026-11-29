@@ -92,6 +92,23 @@ class SessionCloseTest(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertNotIn(MARKER, result.stdout + result.stderr)
 
+    def test_checkpoint_cannot_close_with_approved_independent_work(self):
+        self.publish("E1(필수), E2(필수), C1(선택)")
+        evidence = [
+            {"id": "E1", "required": True, "state": "completed", "decision_ref": "approved-work"},
+            {"id": "E2", "required": True, "state": "deferred", "decision_ref": "blocked-dependency"},
+            {"id": "C1", "required": False, "state": "approved"},
+        ]
+        checkpoint = self.run_check(evidence)
+        self.assertEqual(checkpoint.returncode, 1)
+        self.assertEqual(checkpoint.stdout.strip(), "승인 작업 미완료 — C1")
+        self.assertNotIn(MARKER, checkpoint.stdout + checkpoint.stderr)
+
+        evidence[-1]["state"] = "completed"
+        final = self.run_check(evidence)
+        self.assertEqual(final.returncode, 0)
+        self.assertEqual(final.stdout.strip(), MARKER)
+
     def test_required_candidate_cannot_be_silently_dropped_or_deferred(self):
         self.publish("C1(필수)")
         for candidate in (
