@@ -15,10 +15,291 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "skills/install-common-skills/current/scripts/manage_common_skills.py"
+INVENTORY = TOOL.with_name("inspect_skill_inventory.py")
 API = runpy.run_path(str(TOOL))
 plan = API["make_plan"]
 apply = API["apply_plan"]
 NAME = "review-chat-session"
+
+
+class ExtensionSkillInstallationTest(unittest.TestCase):
+    provider = "extension-fixture"
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="extension-skills-test-")
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name)
+        self.personal = self.base / "personal"
+
+    def git(self, owner, *args):
+        return subprocess.check_output(
+            ["git", "-C", str(owner), "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+             "-c", "core.autocrlf=false", *args],
+            stderr=subprocess.PIPE,
+        )
+
+    def commit(self, owner):
+        self.git(owner, "add", ".")
+        self.git(owner, "commit", "--no-gpg-sign", "--allow-empty", "-m", "test fixture")
+
+    def project(self, label, *, managed=("demo",), native=()):
+        owner = self.base / label
+        owner.mkdir()
+        self.git(owner, "init", "--template=")
+        contract = {"contract_version": 2, "consumer_role": "host", "core_path": "linked-core",
+                    "protected_paths": []}
+        (owner / "PROJECT_RULES.md").write_text(
+            "# Fixture\n<!-- agent-core-consumer:v1 -->\n```json\n" + json.dumps(contract)
+            + "\n```\n<!-- /agent-core-consumer:v1 -->\n", encoding="utf-8")
+        extension = owner / "extension"
+        target = owner / ".agents/skills"
+        specs = {}
+        for name in (*managed, *native):
+            entry = f"skills/{name}/current/SKILL.md"
+            source = extension / entry
+            source.parent.mkdir(parents=True)
+            source.write_bytes(f'---\nname: {name}\ndescription: "Fixture"\n---\n{label}\n'.encode())
+            specs[name] = {"scope": "project", "version": "1.0.0", "files": {"SKILL.md": entry},
+                           "agent_files": {"codex": {}, "claude": {}}}
+            if name in native:
+                specs[name]["native_agents"] = ["codex"]
+                installed = target / name / "SKILL.md"
+                installed.parent.mkdir(parents=True)
+                installed.write_bytes(source.read_bytes())
+        (extension / "skills/INSTALLATION.json").write_text(
+            json.dumps({"format_version": 2, "provider": self.provider, "skills": specs}), encoding="utf-8")
+        self.commit(owner)
+        return extension, target
+
+    def observe(self, *extensions, plugin=None, consumers=()):
+        args = ["--core-root", str(ROOT), "--target-root", str(self.personal), "--agent", "codex"]
+        for root in extensions:
+            args += ["--extension-root", str(root)]
+        for root in consumers:
+            args += ["--consumer-root", str(root)]
+        if plugin is not None:
+            args += ["--codex-plugins-stdin"]
+        return self.cli(INVENTORY, args, plugin)
+
+    def cli(self, tool, args, payload=None, *, isolated=False):
+        flags = ["-I", "-B"] if isolated else ["-B"]
+        result = subprocess.run([sys.executable, *flags, str(tool), *args], input=payload,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertTrue(result.stdout, result.stderr.decode("utf-8", errors="replace"))
+        return result.returncode, json.loads(result.stdout)
+
+    def plan(self, extension, target, *names, personal=(), agent="codex"):
+        return plan(extension, target, agent, list(names) or None, provider=self.provider,
+                    personal_roots=personal)[0]
+
+    def apply(self, extension, target, expected, *names, personal=(), agent="codex"):
+        return apply(extension, target, agent, expected["plan_id"], list(names) or None,
+                     provider=self.provider, personal_roots=personal)
+
+    def test_same_provider_inventory_and_independent_updates(self):
+        a, target_a = self.project("a", managed=("demo", "other"))
+        b, target_b = self.project("b")
+        start = self.plan(a, target_a, "demo")
+        with self.assertRaisesRegex(ValueError, "stale plan"):
+            self.apply(b, target_b, start, "demo")
+        self.assertFalse(target_b.exists())
+        self.apply(a, target_a, start, "demo")
+        self.assertFalse((target_a / "other").exists())
+        self.apply(b, target_b, self.plan(b, target_b, "demo"), "demo")
+        for roots in ((a, b), (b, a)):
+            code, found = self.observe(*roots)
+            self.assertEqual(code, 0)
+            rows = {row["owner_root"]: row for row in found["skills"] if row["name"] == "demo"}
+            self.assertEqual(set(rows), {str(a.parent), str(b.parent)})
+            self.assertTrue(all(row["registration"] == "managed_receipt_match" for row in rows.values()))
+        b_before = (target_b / "demo/SKILL.md").read_bytes()
+        manifest = a / "skills/INSTALLATION.json"
+        specs = json.loads(manifest.read_text())
+        specs["skills"]["demo"]["version"] = "1.1.0"
+        manifest.write_text(json.dumps(specs))
+        first = self.apply(a, target_a, self.plan(a, target_a, "demo"), "demo")
+        self.assertEqual(first["results"][0]["result"], "updated")
+        self.assertEqual((target_b / "demo/SKILL.md").read_bytes(), b_before)
+        a_receipt = (target_a / "demo/.agent-core-install.json").read_bytes()
+        manifest_b = b / "skills/INSTALLATION.json"
+        specs_b = json.loads(manifest_b.read_text())
+        specs_b["skills"]["demo"]["version"] = "1.2.0"
+        manifest_b.write_text(json.dumps(specs_b))
+        second = self.apply(b, target_b, self.plan(b, target_b, "demo"), "demo")
+        self.assertEqual(second["results"][0]["result"], "updated")
+        self.assertEqual((target_a / "demo/.agent-core-install.json").read_bytes(), a_receipt)
+
+    def test_plan_binds_manifest_revision_target_and_runtime(self):
+        ext, target = self.project("owner")
+        old = self.plan(ext, target)
+        manifest = ext / "skills/INSTALLATION.json"
+        manifest.write_bytes(manifest.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "stale plan"):
+            self.apply(ext, target, old)
+        revised = self.plan(ext, target)
+        self.commit(ext.parent)
+        with self.assertRaisesRegex(ValueError, "stale plan"):
+            self.apply(ext, target, revised)
+        with self.assertRaisesRegex(ValueError, "owning project's"):
+            self.plan(ext, target, agent="claude")
+        valid = self.plan(ext, target)
+        with self.assertRaisesRegex(ValueError, "stale plan"):
+            self.apply(ext, ext.parent / ".claude/skills", valid, agent="claude")
+        with self.assertRaisesRegex(ValueError, "owning project's"):
+            self.plan(ext, self.personal)
+        self.assertFalse(target.exists())
+        self.assertFalse(self.personal.exists())
+
+    def test_late_personal_copy_blocks_reviewed_plan_before_any_writes(self):
+        ext, target = self.project("owner", managed=("demo", "other"))
+        initial = self.plan(ext, target, "demo", "other", personal=(self.personal,))
+        manual = self.personal / "demo/SKILL.md"
+        manual.parent.mkdir(parents=True)
+        manual.write_bytes(b"manual")
+        code, found = self.observe(ext)
+        self.assertEqual(code, 1)
+        self.assertTrue(any(row["name"] == "demo" and row.get("conflict") for row in found["skills"]))
+        with self.assertRaisesRegex(ValueError, "stale plan"):
+            self.apply(ext, target, initial, "demo", "other", personal=(self.personal,))
+        fresh = self.plan(ext, target, "demo", "other", personal=(self.personal,))
+        blocked = self.apply(ext, target, fresh, "demo", "other", personal=(self.personal,))
+        self.assertEqual(blocked["results"], [{"name": "demo", "result": "conflict"},
+                                               {"name": "other", "result": "not_applied"}])
+        self.assertFalse(target.exists())
+        only_other = self.plan(ext, target, "other", personal=(self.personal,))
+        self.apply(ext, target, only_other, "other", personal=(self.personal,))
+        self.assertFalse((target / "demo").exists())
+        self.assertEqual(manual.read_bytes(), b"manual")
+
+    def test_native_observation_and_noop_application(self):
+        ext, target = self.project("owner", managed=(), native=("demo",))
+        entry = target / "demo/SKILL.md"
+        code, found = self.observe(ext, consumers=(ext.parent,))
+        self.assertEqual(code, 0)
+        row = next(row for row in found["skills"] if row["name"] == "demo")
+        self.assertEqual((row["registration"], row["runtime_selection"]), ("git_direct", "unobserved"))
+        fresh = self.plan(ext, target)
+        with patch.object(os, "open", side_effect=AssertionError("no lock for native-only apply")):
+            self.assertEqual(self.apply(ext, target, fresh)["results"][0]["result"], "native")
+        original = entry.read_bytes()
+        self.git(ext.parent, "update-index", "--assume-unchanged", str(entry))
+        entry.write_bytes(original + b"changed\n")
+        self.assertEqual(self.git(ext.parent, "status", "--porcelain"), b"")
+        _, found = self.observe(ext)
+        self.assertEqual(next(row for row in found["skills"] if row["name"] == "demo")["registration"],
+                         "local_difference")
+        entry.write_bytes(original)
+        self.git(ext.parent, "update-index", "--no-assume-unchanged", str(entry))
+        (entry.parent / "local.txt").write_bytes(b"preserve")
+        code, found = self.observe(ext)
+        self.assertEqual(code, 1)
+        self.assertEqual(next(row for row in found["skills"] if row["name"] == "demo")["registration"],
+                         "local_difference")
+        self.git(ext.parent, "rm", "--cached", str(entry))
+        self.git(ext.parent, "commit", "--no-gpg-sign", "-m", "remove registration from index")
+        _, found = self.observe(ext)
+        self.assertEqual(next(row for row in found["skills"] if row["name"] == "demo")["registration"],
+                         "unclassified")
+
+    def test_multiple_managed_rows_reapply_without_writes(self):
+        ext, target = self.project("owner", managed=("demo", "other"))
+        installed = self.apply(ext, target, self.plan(ext, target))
+        self.assertEqual([row["result"] for row in installed["results"]], ["installed", "installed"])
+        with patch.object(os, "open", side_effect=AssertionError("no lock for current apply")):
+            self.assertEqual([row["result"] for row in self.apply(ext, target, installed["state"])["results"]],
+                             ["current", "current"])
+
+    def test_second_row_is_stopped_if_manifest_changes_after_first_install(self):
+        ext, target = self.project("owner", managed=("demo", "other"))
+        initial = self.plan(ext, target)
+        manifest = ext / "skills/INSTALLATION.json"
+        deploy = API["deploy"]
+
+        def late_manifest_change(destination, row, payload):
+            result = deploy(destination, row, payload)
+            manifest.write_bytes(manifest.read_bytes() + b"\n")
+            return result
+
+        with patch.dict(apply.__globals__, {"deploy": late_manifest_change}):
+            with self.assertRaisesRegex(ValueError, "source or owner inputs changed") as error:
+                self.apply(ext, target, initial)
+        self.assertEqual(error.exception.results, [{"name": "demo", "result": "installed", "old_package_removed": False}])
+        self.assertTrue((target / "demo/.agent-core-install.json").exists())
+        self.assertFalse((target / "other").exists())
+        self.assertFalse((target / ".agent-core-install.lock").exists())
+
+    def test_reserved_names_and_portable_aliases(self):
+        ext, target = self.project("owner", managed=(NAME,))
+        plan_with_conflict = self.plan(ext, target)
+        self.assertEqual(plan_with_conflict["skills"][0]["action"], "conflict")
+        self.assertTrue(self.apply(ext, target, plan_with_conflict)["blocked"])
+        self.assertFalse(target.exists())
+        manifest = ext / "skills/INSTALLATION.json"
+        specs = json.loads(manifest.read_text())
+        files = specs["skills"][NAME]["files"]
+        files["skill.md"] = files["SKILL.md"]
+        manifest.write_text(json.dumps(specs))
+        with self.assertRaisesRegex(ValueError, "colliding package destinations"):
+            self.plan(ext, target)
+
+    def test_target_cannot_be_in_a_nested_git_worktree(self):
+        ext, target = self.project("owner")
+        target.parent.mkdir()
+        self.git(target.parent, "init", "--template=")
+        with self.assertRaisesRegex(ValueError, "another Git worktree"):
+            self.plan(ext, target)
+        self.assertFalse(target.exists())
+
+    def test_inventory_checks_protected_paths_before_opening_extension_catalog(self):
+        ext, target = self.project("owner")
+        policy = ext.parent / "PROJECT_RULES.md"
+        policy.write_text(policy.read_text().replace('"protected_paths": []', '"protected_paths": ["extension/skills"]'),
+                          encoding="utf-8")
+        (ext / "skills/INSTALLATION.json").write_text("unreadable JSON")
+        code, finding = self.observe(ext)
+        self.assertEqual(code, 2)
+        self.assertIn("overlaps Core or a protected path", finding["error"])
+        self.assertFalse(target.exists())
+
+    def test_protected_extension_siblings_do_not_block_skill_management(self):
+        ext, target = self.project("owner")
+        policy = ext.parent / "PROJECT_RULES.md"
+        policy.write_text(policy.read_text().replace('"protected_paths": []', '"protected_paths": ["extension/inputs"]'),
+                          encoding="utf-8")
+        protected = ext / "inputs/marker.txt"
+        protected.parent.mkdir()
+        protected.write_bytes(b"preserve")
+        self.commit(ext.parent)
+        self.assertEqual(self.observe(ext)[0], 0)
+        self.assertEqual(self.apply(ext, target, self.plan(ext, target))["results"][0]["result"], "installed")
+        self.assertEqual(protected.read_bytes(), b"preserve")
+
+    def test_git_crlf_checkout_is_clean_without_discarding_payload_bytes(self):
+        ext, target = self.project("owner", managed=(), native=("demo",))
+        owner = ext.parent
+        (owner / ".gitattributes").write_bytes(b"*.md text eol=crlf\n")
+        self.commit(owner)
+        paths = ("extension/skills/demo/current/SKILL.md", ".agents/skills/demo/SKILL.md")
+        for rel in paths:
+            (owner / rel).unlink()
+        self.git(owner, "checkout", "--", *paths)
+        self.assertTrue(all(b"\r\n" in (owner / rel).read_bytes() for rel in paths))
+        planned = self.plan(ext, target)
+        self.assertFalse(planned["source_modified"])
+        self.assertEqual(planned["skills"][0]["action"], "native")
+
+    def test_catalog_and_plugin_snapshot_observe_without_installation(self):
+        ext, target = self.project("owner")
+        code, listing = self.cli(TOOL, ["--extension-root", str(ext), "--extension-provider", self.provider,
+                                        "--agent", "codex", "--catalog", "--skill=demo"], isolated=True)
+        self.assertEqual(code, 0)
+        self.assertEqual(listing["skills"][0]["command"], "$demo")
+        plugin = json.dumps({"installed": [{"pluginId": "fixture@test", "installed": True, "enabled": True}]}).encode()
+        code, found = self.observe(ext, plugin=plugin)
+        self.assertEqual(code, 0)
+        self.assertEqual(found["plugins"]["providers"][0]["origin"], "unclassified")
+        self.assertTrue(all(row["runtime_selection"] == "unobserved" for row in found["skills"]))
+        self.assertFalse(target.exists())
 
 
 class CommonSkillInstallationTest(unittest.TestCase):

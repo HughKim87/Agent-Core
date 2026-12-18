@@ -23,6 +23,8 @@ description: "Core가 연결된 프로젝트에서 공통스킬 설치 요청을
 
 [관리 도구](scripts/manage_common_skills.py)는 표준 Python만 사용한다. Core 안에 cache·임시 파일을 쓰지 않도록 `python -B`로 호출하고 작업 위치는 프로젝트 root로 둔다. `--core-root`, `--target-root`, `--agent codex|claude`를 명시한다. 기본 호출은 읽기 전용 계획이다. `skills/INSTALLATION.json`의 `common` 항목만 읽으며 분류 누락·오류는 추정 설치하지 않는다.
 
+공통 패키지 하나를 계획하려면 `--skill <이름>`을 지정한다. [읽기 전용 조회](scripts/inspect_skill_inventory.py)는 같은 Core·개인 대상·런타임 인자와 반복 `--extension-root`·`--consumer-root`를 받는다. Extension의 실제 적용은 소유 프로젝트의 승인과 진입을 따르고, [공개 계약](../../../docs/COMPATIBILITY.md#extension-조회와-프로젝트-배포)의 프로젝트 대상·원본 결속을 사용한다.
+
 계획 결과의 대상·버전·행동과 `plan_id`를 보고한다. 승인된 설치 요청과 도구·경로 범위 안이면 그 계획에 `--apply --plan-id <계획 ID>`를 추가해 실행한다. 계획 이후 입력·목적지가 달라지면 도구가 거부하므로 새 계획과 범위를 대조한다. 검사할 수 없었던 경로를 미설치나 정상으로 처리하지 않는다.
 
 - `install`: 미설치 → 독립 패키지 설치.

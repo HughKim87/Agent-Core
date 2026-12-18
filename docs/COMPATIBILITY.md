@@ -123,7 +123,7 @@ Codex 템플릿 옆의 `agents/openai.yaml`도 배포 자산이며 `allow_implic
 
 ### 설치 분류와 공통 설치 패키지
 
-[설치 목록](../skills/INSTALLATION.json) format 1이 스킬별 설치 분류의 단일 정본이다. 위 표의 “공통 workflow”는 도구 간 본문 공유를 뜻하며 PC 공통 설치를 뜻하지 않는다. 공개 workflow 이름은 설치 목록에 정확히 하나씩 분류하며 미분류 항목을 설치 대상으로 추측하지 않는다.
+[설치 목록](../skills/INSTALLATION.json) format 1이 Core 스킬의 설치 분류를 소유한다. 위 표의 “공통 workflow”는 도구 간 본문 공유를 뜻하며 PC 공통 설치를 뜻하지 않는다. 공개 workflow 이름은 설치 목록에 정확히 하나씩 분류하며 미분류 항목을 설치 대상으로 추측하지 않는다.
 
 | scope | 정의 | 설치 선택 |
 |---|---|---|
@@ -136,6 +136,18 @@ Codex 템플릿 옆의 `agents/openai.yaml`도 배포 자산이며 `allow_implic
 설치 목록은 `format_version`, `provider`, `skills`를 갖는다. `skills`의 key는 공개 이름이며 각 항목의 `scope`는 위 세 값 중 하나다. `project`·`internal` 항목은 scope만 선언한다. `common` 항목은 안정 버전 `MAJOR.MINOR.PATCH`인 `version`, 설치 상대경로→Core 원본 상대경로의 `files`, `codex`·`claude`별 추가 파일인 `agent_files`를 선언한다. source는 같은 스킬 owner 안의 명시 파일만 허용하며 재귀 폴더 복사는 하지 않는다. 각 도구의 `files`와 `agent_files`를 합친 목적지에는 반드시 `SKILL.md`가 있어야 하며 중복 목적지는 허용하지 않는다. 도구별 호출 정책이 다르면 개인용 진입을 `agent_files`에 두고 공유 실행 본문을 `files`의 참고자료로 배포한다. 설치 `SKILL.md`와 상대 참고자료는 설치본 내부에서 완결돼야 한다. 새 common 패키지는 내용·호출 정책·파일 구성이 바뀔 때 스킬 버전을 올린다. 이 버전은 Core 저장소 release 버전과 별개이며 Core revision의 정본을 복제하지 않는다.
 
 설치 영수증 `.agent-core-install.json` format 1은 사용자 설치 폴더 안에 `provider`, `name`, `agent`, 스킬 `version`, 설치 파일별 SHA-256인 `files`를 보존한다. 로컬 관리 식별이며 신뢰·권한의 증명은 아니다. 비교·교체·보존 절차는 [소비 안내 §11](CONSUMER_GUIDE.md#11-pc-공통-스킬-설치)가 소유한다. 분류 변경은 설치 위치의 자동 이동·삭제 승인이 아니며, 기존 설치·발견 출처와 고유 내용을 확인한 명시적 이전이 필요하다. project에서 common으로 전환할 때 개인 설치본의 본문·호출 정책·제품 발견을 먼저 검증한다. 이전이 위임된 Consumer의 기존 native 등록만 템플릿 일치와 복구 가능성을 확인해 제거하고 수동 수정·다른 공급자는 보존한다. 다른 Consumer의 등록은 자동 제거하지 않는다.
+
+### Extension 조회와 프로젝트 배포
+
+Extension 소유 프로젝트는 `extension/skills/INSTALLATION.json`에 format 2와 독립 `extension-<이름>` 공급자를 선언한다. 버전 있는 `project` 항목은 위 파일 명세와 영수증 형식을 사용한다. 해당 런타임을 `native_agents`에 선언하면 Git 직접 등록을 사용하며 설치기가 교체하지 않는다. 버전 없는 `project`는 진입 전용이다. 같은 provider나 스킬 이름을 쓰는 두 프로젝트는 소유 root와 대상을 따로 관리한다. Core 공통 예약명과 충돌한 설치, 외부 공급자의 영수증, 로컬 수정은 보존한다.
+
+[관리 CLI](../skills/install-common-skills/current/scripts/manage_common_skills.py)는 기존 `--core-root` 전체 공통 설치의 JSON과 ID를 유지한다. Extension은 `--extension-root <절대경로> --extension-provider <provider>`를 사용한다. 프로젝트 Git과 소비 계약으로 소유자를 확인하며 `--target-root`에는 그 프로젝트의 Codex `.agents/skills` 또는 Claude `.claude/skills`만 사용한다. 반복 `--skill`은 선택 설치다. `--catalog`는 대상 옵션 없이 공개 선언을 읽는다. 계획은 기본값이고 적용에는 같은 선택 인자와 `--apply --plan-id ID`가 필요하다. Extension과 선택 Core 계획은 기존 전체 공통 계획과 다른 형식이다. 원본 Git revision, manifest와 파일 해시, 공급자와 소유 root, 런타임과 대상 상태를 ID에 포함한다. 검사만 필요한 새 계획은 잠금 파일을 쓰지 않는다.
+
+Extension 계획에 반복 `--personal-root <절대경로>`를 전달하면 지정한 런타임의 개인 검색 위치에서 선택 이름을 읽기 전용으로 확인한다. 개인 사본이 계획 이후 나타나면 기존 ID로 적용할 수 없다. 새 계획에 충돌한 이름이 포함되어 있으면 쓰기 전에 선택 범위를 다시 확인한다. 경로를 생략하면 개인 사본 상태는 미관측이다. Core 공통 예약 이름은 항상 확인한다. `source_revision`은 비교 기준인 Git HEAD다. 작업 트리의 원본 바이트가 다르면 `source_modified`로 표시하며, 검토한 계획 ID는 실제 원본 바이트에 결속한다.
+
+[조회 CLI](../skills/install-common-skills/current/scripts/inspect_skill_inventory.py)는 `--core-root`, `--target-root`(개인 스킬 위치), `--agent`와 반복 `--extension-root`·`--consumer-root`를 받는다. Codex의 선택 `--codex-plugins-stdin`은 전달한 JSON의 플러그인 활성 상태를 기록한다. 영수증, Git 등록, 로컬 차이, 미분류, 앱 선택 미관측은 각각 다른 증거다. 설치나 플러그인 설정은 건드리지 않는다.
+
+통상 갱신에서 더 최신인 설치본을 내리지 않는다. 승인된 원본 복원은 별도 절차로 수행한다. Git 직접 등록은 소유 프로젝트의 고정 커밋과 파일 목록을, 관리형 배포는 고정 명세·영수증·실제 파일 해시를 대조한다.
 
 ## 4. 호환·비호환
 
