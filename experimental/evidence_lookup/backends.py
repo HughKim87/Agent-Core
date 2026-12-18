@@ -285,16 +285,18 @@ def graphify(files, symbol, executable, runtime, cache):
 
 def python_definitions(files, symbol):
     found = []
+    incomplete = False
     for name, data in files.items():
         try:
             tree = ast.parse(data)
         except SyntaxError:
+            incomplete = True
             continue
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 if node.name == symbol.rsplit('.', 1)[-1]:
                     found.append({'path': name, 'line': node.lineno, 'symbol': node.name})
-    return sorted(found, key=lambda hit: (hit['path'], hit['line']))
+    return sorted(found, key=lambda hit: (hit['path'], hit['line'])), incomplete
 
 
 def python_call_sites(files, symbol):

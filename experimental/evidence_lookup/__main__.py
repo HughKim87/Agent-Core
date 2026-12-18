@@ -200,8 +200,11 @@ def lookup_with_boundary(consumer_root, cache, tool, target, roots, executable, 
         if result is None:
             backend = "markdown" if tool == "obsidian" else "python"
             mode = f"{backend}_fallback"
-            result = (backends.markdown_backlinks(data, target) if tool == "obsidian"
-                      else backends.python_definitions(data, target))
+            if tool == "obsidian":
+                result = backends.markdown_backlinks(data, target)
+            else:
+                result, incomplete = backends.python_definitions(data, target)
+                partial = partial or incomplete
         for path, (_, signature) in snapshots.items():
             source = boundary.consumer_root / path
             backends.no_links(source)

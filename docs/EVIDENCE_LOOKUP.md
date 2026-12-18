@@ -32,6 +32,8 @@ python -B -I -c "import runpy,sys; from pathlib import Path; p=Path(sys.argv.pop
 
 `executable`에 설치한 실행 파일의 절대경로를 지정한다. 값을 `null`로 두거나 조회가 실패하면 Obsidian은 추적 Markdown의 인라인 링크, Graphify는 추적 Python의 심볼 정의를 조회하는 방식으로 이어간다. 대체 결과는 `backend`와 `fallback_reason`으로 구분한다. 대체 Python 결과는 **정의 후보**이며 호출 관계를 반환하지 않는다. 결과가 비어 있거나 `partial`·`truncated`이면 검색 범위와 한계를 함께 확인한다.
 
+Python 대체 검색에서 구문 오류로 읽지 못한 파일이 있으면 정상 파일의 정의 후보를 유지하고 `partial: true`를 반환한다. 호출 위치를 요청하지 않아도 적용된다. 이때 빈 결과만으로 해당 정의가 없다고 판단하지 않는다.
+
 `source_roots`는 Consumer 상대 파일 또는 디렉터리의 목록이다. Git 추적 입력 및 요청한 확장자만 읽는다. 보호 대상으로 지정된 입력은 조회 전에 거부하고, 허용된 상위 경로를 검색할 때는 보호 하위 경로를 Git 목록 요청에서 제외한다. 읽기와 색인에는 경계를 확인한 입력을 사용한다. 별도 승인된 Core 유지보수를 하는 Maintainer는 명시적으로 Core의 문서·규칙·소스 근거를 조회할 수 있다. Host 실행은 해당 범위를 열지 않는다. 캐시, 로그와 임시 사본은 Consumer의 Git 제외 경로 안에서 생성한다. Graphify는 로컬 코드 전용 모드로 실행하고, Obsidian은 임시 Vault와 프로필을 사용한다.
 
 Windows에서 Obsidian이 꺼져 있으면 실행기는 기능 선택과 Consumer·Host 경계, 조회 입력·캐시를 확인한 뒤 같은 실행 파일을 지정해 시작 시점에 겹친 요청을 모아 앱 하나를 연다. 각 요청의 임시 Vault는 해당 Consumer 캐시에 만들고, 앱의 CLI 연결 소유자와 Vault 경로가 맞는지 확인한 뒤 조회한다. 마지막 조회가 끝나면 1초간 유휴 상태를 기다려 실행기가 시작한 앱만 종료한다. 뒤늦게 들어온 요청은 다음 실행에서 처리한다. 사용자가 먼저 열어 둔 Obsidian이 있으면 앱과 개인 설정을 건드리지 않고 Markdown 대체 검색을 사용한다. Consumer 간 시작 조정은 Windows 사용자 임시 디렉터리에서 하며 조회 문서와 결과는 그곳에 저장하지 않는다.

@@ -13,6 +13,42 @@ from core_check import runtime_boundary
 
 
 class EvidenceLookupTests(unittest.TestCase):
+    def test_python_fallback_distinguishes_incomplete_input_from_no_match(self):
+        valid = b"def target(): pass\n"
+        invalid = b"def target(: pass\n"
+        hit = {"path": "0.py", "line": 1, "symbol": "target"}
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            boundary = SimpleNamespace(consumer_root=root, write_paths=(".cache",))
+            for inputs, partial, expected, hits in (
+                ([valid, invalid], False, True, [hit]),
+                ([invalid], False, True, []),
+                ([valid], False, False, [hit]),
+                ([b"pass"], False, False, []),
+                ([valid], True, True, [hit]),
+            ):
+                snapshots = {}
+                for i, content in enumerate(inputs):
+                    path = root / f"{i}.py"
+                    path.write_bytes(content)
+                    snapshots[path.name] = (content, backends.path_signature(path.stat()))
+                for calls in (False, True):
+                    with (
+                        self.subTest(inputs=inputs, partial=partial, calls=calls),
+                        patch.object(cli, "prepare_consumer_runtime_boundary", return_value=boundary),
+                        patch.object(cli, "document_sources", return_value=(snapshots, partial)),
+                        patch.object(cli, "require_consumer_runtime_boundary_unchanged"),
+                    ):
+                        result = cli.invoke(root, {"tool": "graphify", "executable": None,
+                            "target": "target", "cache": ".cache", "source_roots": ["src"],
+                            "include_call_sites": calls})
+                        self.assertEqual(result["result"], hits)
+                        self.assertIs(result["partial"], expected)
+                        self.assertFalse(result["truncated"])
+                        self.assertEqual("call_sites" in result, calls)
+                        if calls:
+                            self.assertIs(result["call_sites"]["incomplete"], expected)
+
     def test_direct_markdown_excludes_nonlinks_and_self(self):
         files = {"docs/policy.md": b"[self](policy.md)",
                  "docs/ref.md": b"[ref](policy.md#example)",
