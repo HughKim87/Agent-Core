@@ -15,7 +15,10 @@ description: "명시적으로 호출했을 때 대상 프로젝트의 검증된 
 
 사용자의 명시적 스킬 호출에만 실행한다. 일반 인수인계 요청이나 스킬 수정·점검은 실행 호출이 아니다. 대상 프로젝트 root를 현재 문맥에서 확인하고 불명확하면 대상만 묻는다. 프로젝트 없는 채팅에서는 프로젝트를 임의 생성하지 않는다.
 
-대상에 이미 존재하는 진입·정책·현재 상태만 읽는다. Core가 없어도 아래 절차를 실행할 수 있다. Core·extension·AGENTS.md·PROJECT_RULES.md의 설치나 생성을 전제하지 않는다. 상태 파일이 없으면 대상 프로젝트 안에서 아래 기본 파일을 작성하되 기존 프로젝트 정책의 형식·보존 위치를 우선한다.
+대상에 이미 존재하는 진입·정책·현재 상태를 읽는다. Core가 없어도 아래 절차를 실행할 수 있다. Core·extension·AGENTS.md·PROJECT_RULES.md의 설치나 생성을 전제하지 않는다.
+
+- **점검**은 읽기 전용이다. 작성·갱신 요청이 명확하지 않으면 점검까지만 한다. 파일·백업·캐시를 만들거나 Git에 쓰지 않는다. 상태 파일이 없으면 누락 경로와 영향을 보고한다. 읽을 수 없는 파일은 미확인으로 보고하고 덮어쓰지 않는다.
+- **작성·갱신**은 명시적으로 요청된 범위에서만 진행한다. 점검 뒤 수정까지 요청했으면 확인된 결함을 그 범위에서 고친다.
 
 Prepare a concise, evidence-backed handoff that lets the next session resume without relying on chat memory.
 
@@ -25,7 +28,7 @@ Prepare a concise, evidence-backed handoff that lets the next session resume wit
    - Read project entrypoints, applicable global/project rules, document-maintenance rules, and the existing handoff.
    - Read stage or tool instructions only when they control the active work.
 2. Select one state source.
-   - Prefer `SESSION_HANDOFF.md` unless the user names another file.
+   - Use the user-designated path, then the project's declared state path, then `SESSION_HANDOFF.md` if neither is specified. A missing declared file does not change the destination. A separately requested output does not move the project's state source.
    - Treat any `NEXT_SESSION_TASK.md` as a derived execution view, not a second state source.
 3. Gather current evidence.
    - Record the current goal and scope, source inputs, implementation state, completed work, interruption point, first unstarted action, blockers, risks, decisions, and relevant artifacts.
@@ -34,6 +37,7 @@ Prepare a concise, evidence-backed handoff that lets the next session resume wit
    - Compare counts, durations, statuses, and verification levels with primary outputs or reports.
    - Inspect validation surfaces far enough to confirm they support the claimed review action. Do not call a page playback-capable if it only shows metadata.
    - Distinguish generated, parsed, structure-validated, tool-validated, app-validated, and user-approved states.
+   - Claim portable resumption only if the receiving environment can recover the required file versions. Verify publication before claiming a version is available remotely. If availability is unverified, record the local dependency and what must be checked before resuming. Preserve existing files when a candidate copy is known to be older.
    - Treat automatic audit success as a limited check, not content or user approval.
    - Scan linked guides and reports for stale or superseded instructions and label them accordingly.
 5. Keep only resumable unresolved state.
@@ -42,14 +46,13 @@ Prepare a concise, evidence-backed handoff that lets the next session resume wit
    - Keep project-specific facts, paths, run IDs, decisions, blockers, and next actions in the handoff.
    - Link to general operating rules instead of copying them. Keep a short task-specific warning only when it prevents an immediate repeated mistake.
    - Mark historical artifacts whose instructions are no longer active.
-7. Write the handoff with concise sections.
+7. For a review, report findings and their evidence in the current response and stop before step 8.
+   - For a requested write, compare the draft with the existing file. Skip writing and backups if there is no change.
+   - Before changing an existing file, follow the project's backup policy. If no policy exists, back up the original under `temp/backups/YYYY-MM-DD/original_filename.bak_YYYY-MM-DD_HHMM` within the workspace. Use an unused suffix if the name is taken. Confirm the required backup matches the original before editing. If preservation fails or the destination changed since inspection, pause that write and recheck it.
+8. Write the handoff with concise sections.
    - Include purpose and read order, current goal, key terms, source inputs, resume checkpoint, implementation/completed work, verification state, active blockers/risks, important artifacts, next actions, and a next-session start prompt.
    - Give every important artifact a complete project-relative path and a status such as active, historical, superseded, or pending verification.
    - If a derived next-task document is kept, state its role, when to read it, and retention/expiry condition within its first 10 lines. Do not duplicate current state there.
-8. Back up according to controlling rules.
-   - If project rules require a backup, create it in the required location before editing.
-   - If project rules prohibit duplicate backups, do not create one; report `no backup — project rules use version control`.
-   - If no project rule exists, create `temp/backups/YYYY-MM-DD/original_filename.bak_YYYY-MM-DD_HHMM` under the workspace.
 9. Verify after writing.
    - Re-read every changed file and check for NUL bytes and expected sections.
    - Check referenced paths, document size limits, single-source consistency, and conflicts with linked instructions.
