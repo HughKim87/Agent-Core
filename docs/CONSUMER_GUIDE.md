@@ -90,6 +90,7 @@ git submodule update --init --recursive
 <!-- /agent-core-consumer:v1 -->
 
 - `consumer_role`은 `maintainer` 또는 `host`다.
+- 소비 계약의 각 JSON 객체에서 키 이름은 한 번만 선언한다. 같은 객체의 중복 키는 계약 오류다.
 - `required_core_capabilities`는 필요한 선택 기능의 최소 버전만 선언한다. 요구가 없으면 생략하거나 빈 객체로 둔다. 예: `{"shared_data": 1}`.
 - `rule_roots`가 없으면 빈 배열로 둔다. 빈 미래 디렉터리를 만들지 않는다.
 - `protected_paths`는 보호해야 하는 상대경로만 선언한다. 검사기는 그 경로를 읽거나 열거하지 않는다.

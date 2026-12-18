@@ -64,9 +64,19 @@ def walk_core_files(root: Path, suffix: str, *, include_optional: bool = False) 
     yield from sorted(paths)
 
 
-def _json_object(payload: str, label: str, source: Path) -> dict[str, object]:
+def _json_object(
+    payload: str, label: str, source: Path, *, reject_duplicate_keys: bool = False
+) -> dict[str, object]:
+    def unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        result: dict[str, object] = {}
+        for key, value in pairs:
+            if key in result:
+                raise CheckError(f"{source}의 {label} JSON 키가 중복됐다: {key!r}")
+            result[key] = value
+        return result
+
     try:
-        value = json.loads(payload)
+        value = json.loads(payload, object_pairs_hook=unique_object if reject_duplicate_keys else None)
     except json.JSONDecodeError as exc:
         raise CheckError(f"{source}의 {label} JSON이 잘못됐다: {exc}") from exc
     if not isinstance(value, dict):
@@ -360,7 +370,7 @@ def consumer_contract(core_root: Path, consumer_root: Path) -> dict[str, object]
     matches = list(CONSUMER_CONTRACT_BLOCK.finditer(text))
     if len(matches) != 1:
         raise CheckError(f"소비 계약 선언이 {len(matches)}개다: {policy}")
-    contract = _json_object(matches[0].group(1), "소비 계약", policy)
+    contract = _json_object(matches[0].group(1), "소비 계약", policy, reject_duplicate_keys=True)
 
     version = contract.get("contract_version")
     if not isinstance(version, int) or isinstance(version, bool) or version < 1:

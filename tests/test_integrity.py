@@ -1260,6 +1260,36 @@ class ConsumerContractTest(unittest.TestCase):
         report = run_consumer(self.core, self.consumer)
         self.assertTrue(report.ok, [finding.as_dict() for finding in report.findings])
 
+    def test_consumer_contract_rejects_duplicate_protected_paths_in_both_orders(self) -> None:
+        from core_check.declarations import consumer_contract
+
+        policy = self.consumer / "PROJECT_RULES.md"
+        original = policy.read_text(encoding="utf-8")
+        for first, second in ((["private"], []), ([], ["private"])):
+            with self.subTest(first=first, second=second):
+                duplicate = f'"protected_paths": {json.dumps(first)}, "protected_paths": {json.dumps(second)}'
+                policy.write_text(original.replace('"protected_paths": ["private"]', duplicate), encoding="utf-8")
+                with self.assertRaisesRegex(CheckError, r"중복.*protected_paths"):
+                    consumer_contract(self.core, self.consumer)
+
+    def test_consumer_contract_rejects_duplicate_keys_in_nested_objects(self) -> None:
+        from core_check.declarations import consumer_contract
+
+        policy = self.consumer / "PROJECT_RULES.md"
+        original = policy.read_text(encoding="utf-8")
+        duplicate = original.replace('"codex": "AGENTS.md"', '"codex": "AGENTS.md", "codex": "AGENTS.md"')
+        policy.write_text(duplicate, encoding="utf-8")
+        with self.assertRaisesRegex(CheckError, r"중복.*codex"):
+            consumer_contract(self.core, self.consumer)
+
+    def test_consumer_contract_allows_matching_keys_in_separate_objects(self) -> None:
+        from core_check.declarations import consumer_contract
+
+        self._require_capabilities({"codex": 1})
+        contract = consumer_contract(self.core, self.consumer)
+        self.assertEqual(contract["entry_pointers"]["codex"], "AGENTS.md")
+        self.assertEqual(contract["required_core_capabilities"], {"codex": 1})
+
     def test_consumer_unsupported_uri_is_still_an_error(self) -> None:
         with (self.consumer / "CURRENT.md").open("a", encoding="utf-8") as stream:
             stream.write("\n[app](example+tool://thread/id)\n")
