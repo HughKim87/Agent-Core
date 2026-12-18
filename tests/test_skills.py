@@ -24,7 +24,7 @@ from core_check.integrity import (  # noqa: E402
     check_markdown_links,
     check_skill_source_integrity,
 )
-DIRECT_ONLY_NAMES = {"handoff-manager", "setup-agent-core-project", "session-close"}
+DIRECT_ONLY_NAMES = {"handoff-manager", "setup-agent-core-project", "session-close", "delegate-to-claude"}
 PRESERVED_NAMES = DIRECT_ONLY_NAMES | {"research-manager"}
 REQUIRED_NAMES = PRESERVED_NAMES | {"review-chat-session", "install-common-skills", "review-asset-tracking"}
 BLOCK = re.compile(

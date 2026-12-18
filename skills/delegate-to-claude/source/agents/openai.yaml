@@ -1,0 +1,6 @@
+interface:
+  display_name: "Delegate to Claude"
+  short_description: "Run one Claude Code CLI task using subscription login"
+  default_prompt: "Use $delegate-to-claude to run one Opus high-effort cross-check through the Claude.ai plan, and return after the first result."
+policy:
+  allow_implicit_invocation: false

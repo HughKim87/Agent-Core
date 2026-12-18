@@ -337,7 +337,14 @@ class CommonSkillInstallationTest(unittest.TestCase):
         data = json.loads((ROOT / "skills/INSTALLATION.json").read_text(encoding="utf-8"))
         public = {row[0] for row in entries(ROOT)}
         self.assertEqual(set(data["skills"]), public)
-        common = {NAME, "handoff-manager", "setup-agent-core-project", "research-manager", "review-asset-tracking"}
+        common = {
+            NAME,
+            "delegate-to-claude",
+            "handoff-manager",
+            "research-manager",
+            "review-asset-tracking",
+            "setup-agent-core-project",
+        }
         self.assertEqual({name for name, spec in data["skills"].items() if spec["scope"] == "common"}, common)
         for name in public - common:
             self.assertEqual(data["skills"][name], {"scope": "project"})
@@ -356,7 +363,7 @@ class CommonSkillInstallationTest(unittest.TestCase):
                 fields, _ = frontmatter((installed / "SKILL.md").read_text(encoding="utf-8"))
                 self.assertEqual(fields["name"], name)
                 self.assertEqual((installed / "agents/openai.yaml").exists(), agent == "codex")
-                if name in {"handoff-manager", "setup-agent-core-project"}:
+                if name in {"delegate-to-claude", "handoff-manager", "setup-agent-core-project"}:
                     if agent == "claude":
                         self.assertTrue(fields["disable-model-invocation"])
                     else:
@@ -379,6 +386,12 @@ class CommonSkillInstallationTest(unittest.TestCase):
                         (installed / helper).read_bytes(),
                         (ROOT / "skills" / name / "current" / helper).read_bytes(),
                     )
+                if name == "delegate-to-claude":
+                    for helper in (Path("scripts/invoke_claude.cmd"), Path("scripts/invoke_claude.ps1")):
+                        self.assertEqual(
+                            (installed / helper).read_bytes(),
+                            (ROOT / "skills" / name / "current" / helper).read_bytes(),
+                        )
                 for document in installed.rglob("*.md"):
                     for link in LINK.findall(document.read_text(encoding="utf-8")):
                         self.assertFalse(link.startswith(("http:", "https:")))
