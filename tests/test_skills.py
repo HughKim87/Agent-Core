@@ -26,7 +26,9 @@ from core_check.integrity import (  # noqa: E402
 )
 DIRECT_ONLY_NAMES = {"handoff-manager", "setup-agent-core-project", "session-close", "delegate-to-claude"}
 PRESERVED_NAMES = DIRECT_ONLY_NAMES | {"research-manager"}
-REQUIRED_NAMES = PRESERVED_NAMES | {"review-chat-session", "install-common-skills", "review-asset-tracking"}
+REQUIRED_NAMES = PRESERVED_NAMES | {
+    "review-chat-session", "install-common-skills", "review-asset-tracking", "four-agent-cross-validation",
+}
 BLOCK = re.compile(
     r"<!-- core-workflow-entries:v1 -->\n(.*?)\n<!-- /core-workflow-entries -->", re.S
 )

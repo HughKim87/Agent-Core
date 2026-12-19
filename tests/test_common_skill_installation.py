@@ -340,6 +340,7 @@ class CommonSkillInstallationTest(unittest.TestCase):
         common = {
             NAME,
             "delegate-to-claude",
+            "four-agent-cross-validation",
             "handoff-manager",
             "research-manager",
             "review-asset-tracking",

@@ -1,0 +1,5 @@
+interface:
+  display_name: "네 모델 상호 교차검증"
+  short_description: "네 모델이 서로의 근거를 검토하고 각 모델의 답변과 판단 변화를 전달합니다."
+policy:
+  allow_implicit_invocation: true

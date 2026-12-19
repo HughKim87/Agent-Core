@@ -110,6 +110,7 @@ Core workflow entry v1은 아래 공통 진입과 도구별 discovery 템플릿�
 | `install-common-skills` | `skills/install-common-skills/WORKFLOW.md` | `skills/install-common-skills/codex/SKILL.md.in` | `skills/install-common-skills/claude/SKILL.md.in` | 허용 |
 | `research-manager` | `skills/research-manager/WORKFLOW.md` | `skills/research-manager/codex/SKILL.md.in` | `skills/research-manager/claude/SKILL.md.in` | 허용 |
 | `delegate-to-claude` | `skills/delegate-to-claude/WORKFLOW.md` | `skills/delegate-to-claude/codex/SKILL.md.in` | `skills/delegate-to-claude/claude/SKILL.md.in` | 직접 호출 |
+| `four-agent-cross-validation` | `skills/four-agent-cross-validation/WORKFLOW.md` | `skills/four-agent-cross-validation/codex/SKILL.md.in` | `skills/four-agent-cross-validation/claude/SKILL.md.in` | 허용 |
 <!-- /core-workflow-entries -->
 
 `research-manager`는 Core 연결 없이 실행하는 `common` 심층 연구 스킬이다. 자동 선택은 실행 본문이 정한 “깊게 리서치해”·“깊게 조사해” 요청에 한하며 일반 조사나 스킬 수정·검토 요청으로 연구를 실행하지 않는다. 연구 범위·방법·중단은 WORKFLOW가 선택한 실행 본문이 소유하고 source는 비활성 보존 자료다.

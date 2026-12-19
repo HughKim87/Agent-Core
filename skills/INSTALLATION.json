@@ -84,6 +84,19 @@
         }
       }
     },
+    "four-agent-cross-validation": {
+      "scope": "common",
+      "version": "1.0.1",
+      "files": {
+        "SKILL.md": "skills/four-agent-cross-validation/current/SKILL.md"
+      },
+      "agent_files": {
+        "codex": {
+          "agents/openai.yaml": "skills/four-agent-cross-validation/codex/agents/openai.yaml"
+        },
+        "claude": {}
+      }
+    },
     "delegate-to-claude": {
       "scope": "common",
       "version": "1.1.0",
