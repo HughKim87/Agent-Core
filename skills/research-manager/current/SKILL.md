@@ -2,7 +2,7 @@
 name: research-manager
 default_claude_code_model: claude-sonnet-5
 description: |
-  Coordinate deep multi-agent research and source verification. Use this skill only when the user explicitly asks "깊게 리서치해" or "깊게 조사해". Do not trigger for ordinary requests such as "리서치해", "조사해", "찾아봐", "확인해", or "비교해" unless the user includes one of the exact deep-research trigger phrases.
+  Coordinate deep research and source verification using suitable available paths. Use this skill only when the user explicitly asks "깊게 리서치해" or "깊게 조사해". Do not trigger for ordinary requests such as "리서치해", "조사해", "찾아봐", "확인해", or "비교해" unless the user includes one of the exact deep-research trigger phrases.
 ---
 
 # Research Manager
@@ -58,6 +58,8 @@ Select Agent roles and source paths that provide the independent evidence, count
    - In handoff documents, include only the conclusion, key files, run IDs, blockers, and next checks.
 
 ## Agent Execution Rules
+
+- Count an Agent as a reviewer only after receiving an answer to the research question. A successful login or CLI preflight establishes readiness only. Trace matching claims to their original sources and count reports based on the same evidence as one line of support.
 
 - For Claude Code CLI, prefer the project's wrapper if available; otherwise call the known working CLI path only after a small preflight.
 - Remove API keys or secrets from subprocess environments unless the selected provider explicitly requires them.

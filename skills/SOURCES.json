@@ -11,6 +11,11 @@
     "skills/delegate-to-claude/source/SKILL.md": "80863b5b1c955a40e3ea0e9f1776d90b2f62bbd239887c58844c5d6fa4b3fa5b",
     "skills/delegate-to-claude/source/agents/openai.yaml": "6f06fd55de843ce324a09faaad4f651849bd32db6db5c3227c94b2a88fa693a1",
     "skills/delegate-to-claude/source/scripts/invoke_claude.cmd": "10a2b312d966fa33278a2dcc4e84de30afd6fd8d4d126d6045d4e6237ffec24b",
-    "skills/delegate-to-claude/source/scripts/invoke_claude.ps1": "971e7d9f21a1efb68ff36e55a0f177926735607d5d50cfccd85224ca5f971d71"
+    "skills/delegate-to-claude/source/scripts/invoke_claude.ps1": "971e7d9f21a1efb68ff36e55a0f177926735607d5d50cfccd85224ca5f971d71",
+    "skills/follow-conversation-context/source/agents/openai.yaml": "e5f5fdfc79446d6dec3307d2406e0698723e1fbd2116fc81d339ecc013ff0209",
+    "skills/follow-conversation-context/source/SKILL.md": "0c78201864234f1b3d8b5f16e1b194c72fd5c9850e76743b535ed878580f3b9a",
+    "skills/review-session-transition/source/agents/openai.yaml": "59e0df772898ae27c90ac35bfa675ef31e55351517b293ad380f1e7644b9319b",
+    "skills/review-session-transition/source/SKILL.md": "a899201ca9cb41c92488f1cb85167395396f38560e96f7a0a29922efcbc1af03",
+    "skills/global-instructions-editor/source/SKILL.md": "751cb9edf1441a2f822558be59a7b561ee579dd8021e2077c1f77a3a6b25c10a"
   }
 }

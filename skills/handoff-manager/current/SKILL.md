@@ -50,12 +50,13 @@ Prepare a concise, evidence-backed handoff that lets the next session resume wit
    - For a requested write, compare the draft with the existing file. Skip writing and backups if there is no change.
    - Before changing an existing file, follow the project's backup policy. If no policy exists, back up the original under `temp/backups/YYYY-MM-DD/original_filename.bak_YYYY-MM-DD_HHMM` within the workspace. Use an unused suffix if the name is taken. Confirm the required backup matches the original before editing. If preservation fails or the destination changed since inspection, pause that write and recheck it.
 8. Write the handoff with concise sections.
-   - Include purpose and read order, current goal, key terms, source inputs, resume checkpoint, implementation/completed work, verification state, active blockers/risks, important artifacts, next actions, and a next-session start prompt.
+   - Include purpose and read order, current goal, key terms, source inputs, resume checkpoint, implementation/completed work, verification state, active blockers/risks, important artifacts, and next actions. Include a start prompt in the document only when the user or project requests it.
    - Give every important artifact a complete project-relative path and a status such as active, historical, superseded, or pending verification.
    - If a derived next-task document is kept, state its role, when to read it, and retention/expiry condition within its first 10 lines. Do not duplicate current state there.
 9. Verify after writing.
    - Re-read every changed file and check for NUL bytes and expected sections.
    - Check referenced paths, document size limits, single-source consistency, and conflicts with linked instructions.
+   - Using only the project entry instructions, policy, and handoff, reconstruct the goal and scope, completed work and verification evidence, approvals and exclusions, blockers and restart conditions, and the first action and its success criterion. In review mode, report missing answers. In write mode, correct them within the approved scope and recheck.
    - Run available project document checks and diff checks. Record any unresolved validation issue as an active blocker; do not report a clean handoff when checks fail.
 10. Report the result.
    - List changed files, verification performed, remaining gaps, backup path or backup-policy reason, dedupe decisions, and unapplied instruction proposals.

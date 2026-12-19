@@ -1,0 +1,4 @@
+interface:
+  display_name: "Claude 전역 지침 편집"
+policy:
+  allow_implicit_invocation: false

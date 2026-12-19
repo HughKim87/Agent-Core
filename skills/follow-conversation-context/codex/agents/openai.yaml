@@ -1,0 +1,5 @@
+interface:
+  display_name: "작업 교정과 권장안 실행"
+  short_description: "직전 결과에 대한 지적을 반영하고 앞서 선택한 권장안을 합의한 범위에서 실행합니다."
+policy:
+  allow_implicit_invocation: true

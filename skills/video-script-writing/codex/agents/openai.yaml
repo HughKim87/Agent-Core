@@ -1,0 +1,5 @@
+interface:
+  display_name: "영상 대본 작성·검수"
+  short_description: "촬영·녹음 전 영상의 장면을 설계하고 대사를 작성·수정·검수합니다."
+policy:
+  allow_implicit_invocation: true

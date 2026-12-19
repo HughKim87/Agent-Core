@@ -345,6 +345,12 @@ class CommonSkillInstallationTest(unittest.TestCase):
             "research-manager",
             "review-asset-tracking",
             "setup-agent-core-project",
+            "design-work-steps",
+            "plan-next-session",
+            "follow-conversation-context",
+            "respond-to-frustration",
+            "video-script-writing",
+            "global-instructions-editor",
         }
         self.assertEqual({name for name, spec in data["skills"].items() if spec["scope"] == "common"}, common)
         for name in public - common:
@@ -364,7 +370,7 @@ class CommonSkillInstallationTest(unittest.TestCase):
                 fields, _ = frontmatter((installed / "SKILL.md").read_text(encoding="utf-8"))
                 self.assertEqual(fields["name"], name)
                 self.assertEqual((installed / "agents/openai.yaml").exists(), agent == "codex")
-                if name in {"delegate-to-claude", "handoff-manager", "setup-agent-core-project"}:
+                if name in {"delegate-to-claude", "handoff-manager", "setup-agent-core-project", "global-instructions-editor"}:
                     if agent == "claude":
                         self.assertTrue(fields["disable-model-invocation"])
                     else:

@@ -4,7 +4,7 @@
   "skills": {
     "handoff-manager": {
       "scope": "common",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "files": {
         "references/procedure.md": "skills/handoff-manager/current/SKILL.md"
       },
@@ -20,7 +20,7 @@
     },
     "setup-agent-core-project": {
       "scope": "common",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "files": {
         "references/procedure.md": "skills/setup-agent-core-project/current/SKILL.md"
       },
@@ -42,7 +42,7 @@
     },
     "review-chat-session": {
       "scope": "common",
-      "version": "1.4.2",
+      "version": "1.4.3",
       "files": {
         "SKILL.md": "skills/review-chat-session/current/SKILL.md",
         "references/report.md": "skills/review-chat-session/current/references/report.md"
@@ -56,7 +56,7 @@
     },
     "review-asset-tracking": {
       "scope": "common",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "files": {
         "SKILL.md": "skills/review-asset-tracking/current/SKILL.md",
         "scripts/inspect_git_paths.py": "skills/review-asset-tracking/current/scripts/inspect_git_paths.py"
@@ -70,7 +70,7 @@
     },
     "research-manager": {
       "scope": "common",
-      "version": "1.1.0",
+      "version": "1.1.2",
       "files": {
         "references/procedure.md": "skills/research-manager/current/SKILL.md"
       },
@@ -111,6 +111,90 @@
         },
         "claude": {
           "SKILL.md": "skills/delegate-to-claude/claude/PERSONAL_SKILL.md.in"
+        }
+      }
+    },
+    "design-work-steps": {
+      "scope": "common",
+      "version": "1.0.1",
+      "files": {
+        "SKILL.md": "skills/design-work-steps/current/SKILL.md"
+      },
+      "agent_files": {
+        "codex": {
+          "agents/openai.yaml": "skills/design-work-steps/codex/agents/openai.yaml"
+        },
+        "claude": {}
+      }
+    },
+    "plan-next-session": {
+      "scope": "common",
+      "version": "1.0.1",
+      "files": {
+        "SKILL.md": "skills/plan-next-session/current/SKILL.md"
+      },
+      "agent_files": {
+        "codex": {
+          "agents/openai.yaml": "skills/plan-next-session/codex/agents/openai.yaml"
+        },
+        "claude": {}
+      }
+    },
+    "follow-conversation-context": {
+      "scope": "common",
+      "version": "1.0.0",
+      "files": {
+        "SKILL.md": "skills/follow-conversation-context/current/SKILL.md"
+      },
+      "agent_files": {
+        "codex": {
+          "agents/openai.yaml": "skills/follow-conversation-context/codex/agents/openai.yaml"
+        },
+        "claude": {}
+      }
+    },
+    "respond-to-frustration": {
+      "scope": "common",
+      "version": "1.0.1",
+      "files": {
+        "SKILL.md": "skills/respond-to-frustration/current/SKILL.md"
+      },
+      "agent_files": {
+        "codex": {
+          "agents/openai.yaml": "skills/respond-to-frustration/codex/agents/openai.yaml"
+        },
+        "claude": {}
+      }
+    },
+    "review-session-transition": {
+      "scope": "project"
+    },
+    "video-script-writing": {
+      "scope": "common",
+      "version": "1.0.1",
+      "files": {
+        "SKILL.md": "skills/video-script-writing/current/SKILL.md",
+        "references/structure.md": "skills/video-script-writing/current/references/structure.md",
+        "references/review.md": "skills/video-script-writing/current/references/review.md"
+      },
+      "agent_files": {
+        "codex": {
+          "agents/openai.yaml": "skills/video-script-writing/codex/agents/openai.yaml"
+        },
+        "claude": {}
+      }
+    },
+    "global-instructions-editor": {
+      "scope": "common",
+      "version": "1.0.0",
+      "files": {},
+      "agent_files": {
+        "codex": {
+          "agents/openai.yaml": "skills/global-instructions-editor/codex/agents/openai.yaml",
+          "SKILL.md": "skills/global-instructions-editor/current/SKILL.md"
+        },
+        "claude": {
+          "SKILL.md": "skills/global-instructions-editor/claude/PERSONAL_SKILL.md.in"
         }
       }
     }

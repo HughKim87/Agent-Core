@@ -1,0 +1,5 @@
+interface:
+  display_name: "욕설이 담긴 작업 피드백"
+  short_description: "직접 쓴 욕설을 계기로 작업 세션을 살펴보고 이유가 불분명할 때만 확인합니다."
+policy:
+  allow_implicit_invocation: true

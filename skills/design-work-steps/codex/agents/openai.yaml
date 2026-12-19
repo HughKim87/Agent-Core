@@ -1,0 +1,6 @@
+interface:
+  display_name: "단계별 작업 설계"
+  short_description: "작업의 실행 순서와 단계별 산출물, 검증 기준, 첫 행동을 설계"
+  default_prompt: "$design-work-steps 지금 논의한 작업을 단계로 나누고 각 단계의 완료 조건과 첫 행동을 정리해줘."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,4 @@
+interface:
+  display_name: "새로운 세션 검토"
+policy:
+  allow_implicit_invocation: false

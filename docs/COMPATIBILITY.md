@@ -111,6 +111,13 @@ Core workflow entry v1은 아래 공통 진입과 도구별 discovery 템플릿�
 | `research-manager` | `skills/research-manager/WORKFLOW.md` | `skills/research-manager/codex/SKILL.md.in` | `skills/research-manager/claude/SKILL.md.in` | 허용 |
 | `delegate-to-claude` | `skills/delegate-to-claude/WORKFLOW.md` | `skills/delegate-to-claude/codex/SKILL.md.in` | `skills/delegate-to-claude/claude/SKILL.md.in` | 직접 호출 |
 | `four-agent-cross-validation` | `skills/four-agent-cross-validation/WORKFLOW.md` | `skills/four-agent-cross-validation/codex/SKILL.md.in` | `skills/four-agent-cross-validation/claude/SKILL.md.in` | 허용 |
+| `video-script-writing` | `skills/video-script-writing/WORKFLOW.md` | `skills/video-script-writing/codex/SKILL.md.in` | `skills/video-script-writing/claude/SKILL.md.in` | 허용 |
+| `design-work-steps` | `skills/design-work-steps/WORKFLOW.md` | `skills/design-work-steps/codex/SKILL.md.in` | `skills/design-work-steps/claude/SKILL.md.in` | 허용 |
+| `plan-next-session` | `skills/plan-next-session/WORKFLOW.md` | `skills/plan-next-session/codex/SKILL.md.in` | `skills/plan-next-session/claude/SKILL.md.in` | 허용 |
+| `follow-conversation-context` | `skills/follow-conversation-context/WORKFLOW.md` | `skills/follow-conversation-context/codex/SKILL.md.in` | `skills/follow-conversation-context/claude/SKILL.md.in` | 허용 |
+| `respond-to-frustration` | `skills/respond-to-frustration/WORKFLOW.md` | `skills/respond-to-frustration/codex/SKILL.md.in` | `skills/respond-to-frustration/claude/SKILL.md.in` | 허용 |
+| `review-session-transition` | `skills/review-session-transition/WORKFLOW.md` | `skills/review-session-transition/codex/SKILL.md.in` | `skills/review-session-transition/claude/SKILL.md.in` | 직접 호출 |
+| `global-instructions-editor` | `skills/global-instructions-editor/WORKFLOW.md` | `skills/global-instructions-editor/codex/SKILL.md.in` | `skills/global-instructions-editor/claude/SKILL.md.in` | 직접 호출 |
 <!-- /core-workflow-entries -->
 
 `research-manager`는 Core 연결 없이 실행하는 `common` 심층 연구 스킬이다. 자동 선택은 실행 본문이 정한 “깊게 리서치해”·“깊게 조사해” 요청에 한하며 일반 조사나 스킬 수정·검토 요청으로 연구를 실행하지 않는다. 연구 범위·방법·중단은 WORKFLOW가 선택한 실행 본문이 소유하고 source는 비활성 보존 자료다.

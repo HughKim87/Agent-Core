@@ -24,10 +24,13 @@ from core_check.integrity import (  # noqa: E402
     check_markdown_links,
     check_skill_source_integrity,
 )
-DIRECT_ONLY_NAMES = {"handoff-manager", "setup-agent-core-project", "session-close", "delegate-to-claude"}
+DIRECT_ONLY_NAMES = {"handoff-manager", "setup-agent-core-project", "session-close", "delegate-to-claude",
+                     "review-session-transition", "global-instructions-editor"}
 PRESERVED_NAMES = DIRECT_ONLY_NAMES | {"research-manager"}
 REQUIRED_NAMES = PRESERVED_NAMES | {
     "review-chat-session", "install-common-skills", "review-asset-tracking", "four-agent-cross-validation",
+    "design-work-steps", "plan-next-session", "follow-conversation-context", "respond-to-frustration",
+    "video-script-writing",
 }
 BLOCK = re.compile(
     r"<!-- core-workflow-entries:v1 -->\n(.*?)\n<!-- /core-workflow-entries -->", re.S
