@@ -4,7 +4,7 @@ param(
     [ValidateSet("crosscheck", "review", "challenge", "research", "verify", "implement")]
     [string]$Mode,
 
-    [Parameter(Mandatory = $true, ParameterSetName="Run")]
+    [Parameter(ParameterSetName="Run")]
     [ValidateNotNullOrEmpty()]
     [string]$Task,
 
@@ -37,6 +37,14 @@ param(
 
     [Parameter(ParameterSetName="Run")]
     [switch]$DryRun,
+
+    [Parameter(ParameterSetName="Run")]
+    [ValidateNotNullOrEmpty()]
+    [string]$TaskFile,
+
+    [Parameter(ParameterSetName="Run")]
+    [ValidatePattern('\A[0-9A-Fa-f]{64}\z')]
+    [string]$ExpectedTaskSha256,
 
     [Parameter(Mandatory = $true, ParameterSetName="Check")]
     [switch]$CheckCli
@@ -133,6 +141,38 @@ $modeConfiguration = @{
 
 $selectedConfiguration = $modeConfiguration[$Mode]
 
+$hasInlineTask = $PSBoundParameters.ContainsKey("Task")
+$hasTaskFile = $PSBoundParameters.ContainsKey("TaskFile")
+$hasExpectedHash = $PSBoundParameters.ContainsKey("ExpectedTaskSha256")
+if ($hasInlineTask -eq $hasTaskFile -or $hasTaskFile -ne $hasExpectedHash) {
+    throw "Supply either -Task or both -TaskFile and -ExpectedTaskSha256."
+}
+
+$taskSha256 = $null
+if ($hasTaskFile) {
+    $taskItem = Get-Item -LiteralPath $TaskFile
+    if ($taskItem -isnot [System.IO.FileInfo]) {
+        throw "TaskFile must be a filesystem file."
+    }
+    if ($taskItem.Length -gt (4 * [int]$selectedConfiguration.MaxTaskCharacters)) {
+        throw "TaskFile is too large for $Mode mode."
+    }
+    $taskBytes = [System.IO.File]::ReadAllBytes($taskItem.FullName)
+    $sha256 = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $taskSha256 = [System.BitConverter]::ToString($sha256.ComputeHash($taskBytes)).Replace("-", "")
+    } finally {
+        $sha256.Dispose()
+    }
+    if ($taskSha256 -ne $ExpectedTaskSha256) {
+        throw "TaskFile SHA-256 does not match ExpectedTaskSha256. No request was sent."
+    }
+    $Task = [System.Text.UTF8Encoding]::new($false, $true).GetString($taskBytes)
+    if ([string]::IsNullOrWhiteSpace($Task) -or $Task.StartsWith([string][char]0xFEFF, [System.StringComparison]::Ordinal)) {
+        throw "TaskFile must contain non-blank UTF-8 text without a BOM."
+    }
+}
+
 if ($Task.Length -gt [int]$selectedConfiguration.MaxTaskCharacters) {
     throw "Task is too large for $Mode mode. Limit: $($selectedConfiguration.MaxTaskCharacters) characters."
 }
@@ -204,7 +244,49 @@ if ($WorktreeName) {
     $arguments += @("--worktree", $WorktreeName)
 }
 
+$reportedRoot = if ($Mode -eq 'crosscheck') { 'No project access' } else { $resolvedProjectPath }
+$prompt = @"
+You are an external Claude worker delegated by Codex.
+
+Mode: $Mode
+Project root: $reportedRoot
+
+Mode instruction:
+$($selectedConfiguration.Instruction)
+
+Task:
+$Task
+
+Operating rules:
+- Perform one bounded pass and stop.
+- Work only inside the supplied project or the worktree created for this task.
+- Except in crosscheck mode, look for applicable PROJECT_RULES.md, AGENTS.md, and CLAUDE.md files before acting and follow their project instructions.
+- Do not read or modify .env files, credentials, tokens, private keys, or secret stores.
+- Preserve unrelated user changes.
+- Do not expose hidden chain-of-thought.
+- Keep the summary under 200 words and return at most 10 findings.
+- Return exactly one JSON object with no Markdown fence and these fields:
+  status: completed, blocked, or failed
+  summary: string
+  findings: array of objects with severity, message, file, and line
+  files_changed: array of strings
+  verification: array of strings
+  risks: array of strings
+- Use an empty string and line 0 when a finding has no file location.
+- If evidence is insufficient, return blocked or state uncertainty. Do not continue searching indefinitely.
+"@
+
+
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+$promptBytes = $utf8NoBom.GetBytes($prompt)
+
 if ($DryRun) {
+    $sha256 = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $promptSha256 = [System.BitConverter]::ToString($sha256.ComputeHash($promptBytes)).Replace("-", "")
+    } finally {
+        $sha256.Dispose()
+    }
     [ordered]@{
         status = "dry_run"
         claude_command = "claude"
@@ -218,6 +300,10 @@ if ($DryRun) {
         billing_mode = "not checked (dry run)"
         worktree_name = if ($WorktreeName) { $WorktreeName } else { "" }
         task_length = $Task.Length
+        task_input = if ($hasTaskFile) { "file" } else { "inline" }
+        task_sha256 = $taskSha256
+        prompt_sha256 = $promptSha256
+        request_sent = $false
         allow_retry = [bool]$AllowRetry
         claude_arguments = $arguments -join " "
     } | ConvertTo-Json -Depth 5
@@ -251,38 +337,6 @@ if ([string]$authStatus.authMethod -ne "claude.ai") {
 if ([string]$authStatus.apiProvider -ne "firstParty") {
     throw "Claude Code API provider is '$($authStatus.apiProvider)'. Delegation requires the first-party Claude.ai plan provider."
 }
-$reportedRoot = if ($Mode -eq 'crosscheck') { 'No project access' } else { $resolvedProjectPath }
-$prompt = @"
-You are an external Claude worker delegated by Codex.
-
-Mode: $Mode
-Project root: $reportedRoot
-
-Mode instruction:
-$($selectedConfiguration.Instruction)
-
-Task:
-$Task
-
-Operating rules:
-- Perform one bounded pass and stop.
-- Work only inside the supplied project or the worktree created for this task.
-- Except in crosscheck mode, look for applicable PROJECT_RULES.md, AGENTS.md, and CLAUDE.md files before acting and follow their project instructions.
-- Do not read or modify .env files, credentials, tokens, private keys, or secret stores.
-- Preserve unrelated user changes.
-- Do not expose hidden chain-of-thought.
-- Keep the summary under 200 words and return at most 10 findings.
-- Return exactly one JSON object with no Markdown fence and these fields:
-  status: completed, blocked, or failed
-  summary: string
-  findings: array of objects with severity, message, file, and line
-  files_changed: array of strings
-  verification: array of strings
-  risks: array of strings
-- Use an empty string and line 0 when a finding has no file location.
-- If evidence is insufficient, return blocked or state uncertainty. Do not continue searching indefinitely.
-"@
-
 if (-not $AllowRetry) {
     $guardRoot = Join-Path ([System.IO.Path]::GetTempPath()) "codex-delegate-to-claude-guards"
     if (-not (Test-Path -LiteralPath $guardRoot)) {
@@ -333,7 +387,6 @@ try {
     $processStartInfo.RedirectStandardOutput = $true
     $processStartInfo.RedirectStandardError = $true
 
-    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     if ($processStartInfo.PSObject.Properties.Name -contains "StandardInputEncoding") {
         $processStartInfo.StandardInputEncoding = $utf8NoBom
     }
@@ -352,7 +405,6 @@ try {
 
     $stdoutTask = $claudeProcess.StandardOutput.ReadToEndAsync()
     $stderrTask = $claudeProcess.StandardError.ReadToEndAsync()
-    $promptBytes = $utf8NoBom.GetBytes($prompt)
     $claudeProcess.StandardInput.BaseStream.Write($promptBytes, 0, $promptBytes.Length)
     $claudeProcess.StandardInput.Close()
 

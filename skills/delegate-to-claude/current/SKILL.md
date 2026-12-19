@@ -48,7 +48,7 @@ Never change account settings or purchase credits.
 ## Choose a Mode
 
 - `crosscheck`: default for a simple second opinion. Give Claude all necessary
-  text in `-Task`. It uses Opus with high effort, receives no project tools,
+  text in a task file. It uses Opus with high effort, receives no project tools,
   and is limited to one Claude response.
 - `review`: inspect a specific file set or diff without editing.
 - `challenge`: find counterexamples, hidden assumptions, and failure modes.
@@ -70,9 +70,12 @@ Resolve the exact project root and read its applicable instructions. Then run:
 ```powershell
 & "<skill-dir>\scripts\invoke_claude.cmd" `
   -Mode crosscheck `
-  -Task "<original request, candidate result, and exact verification question>" `
+  -TaskFile "<absolute-path-to-UTF8-task-file>" `
+  -ExpectedTaskSha256 "<SHA-256 of the exact file bytes>" `
   -ProjectPath "<project-root>"
 ```
+
+Write the original question, candidate result, and exact verification question as UTF-8 without a BOM. Get the SHA-256 with `Get-FileHash -Algorithm SHA256 -LiteralPath`. For multiline or quoted input use the file option so the CMD launcher receives only the path and expected hash. Use `-DryRun` with the same arguments to compare `task_sha256` and `task_length` before the network call. The wrapper rejects a mismatch before authentication. Legacy `-Task` accepts a short single-line argument.
 
 For implementation, pass `-Mode implement`. When parallel editing is useful
 and the target is a Git repository, also pass a unique `-WorktreeName`.

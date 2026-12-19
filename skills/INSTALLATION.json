@@ -86,7 +86,7 @@
     },
     "four-agent-cross-validation": {
       "scope": "common",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "files": {
         "SKILL.md": "skills/four-agent-cross-validation/current/SKILL.md"
       },
@@ -99,7 +99,7 @@
     },
     "delegate-to-claude": {
       "scope": "common",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "files": {
         "scripts/invoke_claude.cmd": "skills/delegate-to-claude/current/scripts/invoke_claude.cmd",
         "scripts/invoke_claude.ps1": "skills/delegate-to-claude/current/scripts/invoke_claude.ps1"
