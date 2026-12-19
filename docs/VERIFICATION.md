@@ -74,6 +74,8 @@ Maintainer wrapper는 원본 subprocess 출력과 표시용 tail을 별도로 �
 
 ## 3. Core 자체 gate
 
+Core 자체 `gate`를 실행하려면 PATH에서 `git` CLI를 찾을 수 있어야 한다. Git이 없으면 런타임 사전 검사가 누락 도구를 보고하고 종료 코드 `1`을 반환한다. 회귀는 실행하지 않았으므로 `not_run`으로 기록한다. Core 단독 `verify`는 이 사전 검사 없이 구조 검사를 수행한다.
+
 Core 자체 gate가 선택된 작업에서는 소비 저장소 없이 다음을 검증한다.
 
 - 런타임·layout preflight

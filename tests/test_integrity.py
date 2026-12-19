@@ -3354,8 +3354,8 @@ class CompatibilityTest(unittest.TestCase):
         self.assertGreaterEqual(sys.version_info[: len(minimum)], minimum)
 
     def test_dependencies_are_declared_by_role(self) -> None:
-        self.assertEqual(self.declared["required_dependencies"], [])
-        self.assertEqual(self.declared["optional_dependencies"], ["git"])
+        self.assertEqual(self.declared["required_dependencies"], ["git"])
+        self.assertEqual(self.declared["optional_dependencies"], [])
 
     def test_gate_reads_minimum_from_declaration_not_constant(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -16,8 +16,8 @@
   "core_version": "0.3.0",
   "contract_version": 2,
   "python_min": "3.10",
-  "required_dependencies": [],
-  "optional_dependencies": ["git"],
+  "required_dependencies": ["git"],
+  "optional_dependencies": [],
   "optional_capabilities": {
     "evidence_lookup": {
       "version": 1,
@@ -60,7 +60,7 @@
 | `core_version` | 배포되는 Core 저장소 단위 | 검증된 Core release마다 |
 | `contract_version` | CLI·선언·규칙 계약의 세대 | 소비자 이전이 필요한 비호환 변경 |
 | `python_min` | 필수 검증의 최소 Python | 하위 런타임 지원을 종료할 때 |
-| `required_dependencies` | Core 자체 필수 경로가 호출하는 외부 실행 도구 이름 | 필수 도구를 추가·제거할 때 |
+| `required_dependencies` | 공통 `gate` 사전 검사에서 요구하는 외부 실행 도구 이름 | 필수 도구를 추가·제거할 때 |
 | `optional_dependencies` | 역할별 소비 경계에서 조건부로 요구할 수 있는 외부 실행 도구 이름 | 조건부 도구를 추가·제거할 때 |
 | `optional_capabilities` | 실제 제공되는 선택 기능의 ID·버전·명령·schema | 선택 기능을 공개하거나 호환 경계를 바꿀 때 |
 
@@ -173,8 +173,8 @@ Extension 계획에 반복 `--personal-root <절대경로>`를 전달하면 지�
 
 ## 6. 의존성과 텍스트
 
-- Core 자체 필수 경로의 Python package 의존성은 표준 라이브러리뿐이고 필수 외부 실행 도구는 없다.
-- `git` CLI는 Core 자체의 기본 검사에서 필수 의존성이 아니다. Git을 사용하는 선택 기능의 공개 `info`와 이를 포함한 후보 검사에는 필요하다. 소비 계약의 submodule revision과 `host`의 Core clean 상태를 증명하는 역할별 소비 gate에서도 필수다. 필요한 경로에서 `git`으로 기준을 증명할 수 없으면 해당 검사는 fail-closed한다.
+- Core 자체 필수 경로의 Python 패키지 의존성은 표준 라이브러리뿐이다. Core 단독 `verify`는 Git 없이 실행할 수 있다.
+- `gate`를 실행하려면 PATH에서 `git` CLI를 찾을 수 있어야 한다. Git을 사용하는 선택 기능의 공개 `info`와 이를 포함한 후보 검사, 소비 계약의 submodule revision과 `host`의 Core clean 상태를 증명하는 역할별 소비 gate에도 기존 Git 요구를 적용한다. 필요한 경로에서 `git`으로 기준을 증명할 수 없으면 해당 검사는 fail-closed한다.
 - Host clean 증명은 검사 중 content 변환을 실행하지 않는다. tracked 경로에 `filter`, `working-tree-encoding` 또는 `ident` attribute가 필요하면 해당 checkout은 Host gate에서 지원하지 않고 fail-closed한다.
 - Host clean 증명의 tracked 일반 파일 내용은 Git 줄바꿈 정규화 전의 실제 worktree bytes로 HEAD blob과 대조한다. 따라서 `git status`가 clean이어도 checkout bytes가 다르면 실패한다.
 - 선택 기능이 없어도 필수 검증이 통과해야 한다.
