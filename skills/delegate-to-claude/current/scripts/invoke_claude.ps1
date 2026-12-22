@@ -343,7 +343,7 @@ if (-not $AllowRetry) {
         New-Item -ItemType Directory -Path $guardRoot | Out-Null
     }
 
-    $guardMaterial = "$Mode`n$resolvedProjectPath`n$Task"
+    $guardMaterial = "$Mode`n$effectiveModel`n$resolvedProjectPath`n$Task"
     $sha256 = [System.Security.Cryptography.SHA256]::Create()
     try {
         $guardBytes = [System.Text.Encoding]::UTF8.GetBytes($guardMaterial)
