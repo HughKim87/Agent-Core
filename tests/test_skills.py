@@ -26,7 +26,7 @@ from core_check.integrity import (  # noqa: E402
 )
 DIRECT_ONLY_NAMES = {"handoff-manager", "setup-agent-core-project", "session-close", "delegate-to-claude",
                      "review-session-transition", "global-instructions-editor"}
-PRESERVED_NAMES = DIRECT_ONLY_NAMES | {"research-manager"}
+PRESERVED_NAMES = DIRECT_ONLY_NAMES | {"research-manager", "follow-conversation-context"}
 REQUIRED_NAMES = PRESERVED_NAMES | {
     "review-chat-session", "install-common-skills", "review-asset-tracking", "four-agent-cross-validation",
     "design-work-steps", "plan-next-session", "follow-conversation-context", "respond-to-frustration",
