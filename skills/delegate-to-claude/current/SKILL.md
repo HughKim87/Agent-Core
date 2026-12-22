@@ -100,10 +100,13 @@ requires an external-network approval.
 
 ## Hard Stop Rules
 
-- Make at most one Claude call per user request.
-- After receiving Claude's result, return to Codex for adjudication. Never feed
-  that result into another Claude invocation as a follow-up conversation.
-- Never ask Claude to re-check, improve, or critique its own returned answer.
+- Make at most one Claude call per user request by default. In the four-agent-cross-validation workflow, make only its prescribed calls covered by explicit approval or valid delegation, using a separate one-response crosscheck for each stage. For those stages, share earlier answers only as the approved workflow inputs. Keep the remaining hard stops.
+- After receiving Claude's result, return to Codex for adjudication. Only
+  transfer an earlier answer as an approved input to a separate stage of
+  four-agent-cross-validation. Keep each invocation in a fresh session.
+- Direct each cross-validation assessment at the other models' answers. The
+  reviewer can state how those assessments affected its conclusion. In other
+  delegations, never ask Claude to re-check, improve, or critique its own answer.
 - Never retry automatically after a timeout, budget stop, invalid JSON,
   authentication failure, nonzero exit, or incomplete result.
 - Treat a duplicate-request suppression error as final. Use `-AllowRetry` only
