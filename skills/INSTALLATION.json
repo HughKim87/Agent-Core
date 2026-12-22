@@ -86,7 +86,7 @@
     },
     "four-agent-cross-validation": {
       "scope": "common",
-      "version": "1.4.1",
+      "version": "1.4.2",
       "files": {
         "SKILL.md": "skills/four-agent-cross-validation/current/SKILL.md"
       },
