@@ -110,6 +110,7 @@ Core workflow entry v1은 아래 공통 진입과 도구별 discovery 템플릿�
 | `install-common-skills` | `skills/install-common-skills/WORKFLOW.md` | `skills/install-common-skills/codex/SKILL.md.in` | `skills/install-common-skills/claude/SKILL.md.in` | 허용 |
 | `research-manager` | `skills/research-manager/WORKFLOW.md` | `skills/research-manager/codex/SKILL.md.in` | `skills/research-manager/claude/SKILL.md.in` | 허용 |
 | `delegate-to-claude` | `skills/delegate-to-claude/WORKFLOW.md` | `skills/delegate-to-claude/codex/SKILL.md.in` | `skills/delegate-to-claude/claude/SKILL.md.in` | 직접 호출 |
+| `delegate-to-codex` | `skills/delegate-to-codex/WORKFLOW.md` | `skills/delegate-to-codex/codex/SKILL.md.in` | `skills/delegate-to-codex/claude/SKILL.md.in` | 직접 호출 |
 | `four-agent-cross-validation` | `skills/four-agent-cross-validation/WORKFLOW.md` | `skills/four-agent-cross-validation/codex/SKILL.md.in` | `skills/four-agent-cross-validation/claude/SKILL.md.in` | 허용 |
 | `video-script-writing` | `skills/video-script-writing/WORKFLOW.md` | `skills/video-script-writing/codex/SKILL.md.in` | `skills/video-script-writing/claude/SKILL.md.in` | 허용 |
 | `design-work-steps` | `skills/design-work-steps/WORKFLOW.md` | `skills/design-work-steps/codex/SKILL.md.in` | `skills/design-work-steps/claude/SKILL.md.in` | 허용 |

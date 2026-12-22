@@ -1,0 +1,6 @@
+interface:
+  display_name: "Delegate to Codex"
+  short_description: "Run one Codex CLI task using subscription login"
+  default_prompt: "Use $delegate-to-codex to run one GPT-6.3 Astra high-effort cross-check through the ChatGPT plan, and return after the first result."
+policy:
+  allow_implicit_invocation: false

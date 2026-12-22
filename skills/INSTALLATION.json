@@ -86,7 +86,7 @@
     },
     "four-agent-cross-validation": {
       "scope": "common",
-      "version": "1.4.2",
+      "version": "1.5.0",
       "files": {
         "SKILL.md": "skills/four-agent-cross-validation/current/SKILL.md"
       },
@@ -111,6 +111,23 @@
         },
         "claude": {
           "SKILL.md": "skills/delegate-to-claude/claude/PERSONAL_SKILL.md.in"
+        }
+      }
+    },
+    "delegate-to-codex": {
+      "scope": "common",
+      "version": "1.0.0",
+      "files": {
+        "scripts/invoke_codex.cmd": "skills/delegate-to-codex/current/scripts/invoke_codex.cmd",
+        "scripts/invoke_codex.ps1": "skills/delegate-to-codex/current/scripts/invoke_codex.ps1"
+      },
+      "agent_files": {
+        "codex": {
+          "agents/openai.yaml": "skills/delegate-to-codex/codex/agents/openai.yaml",
+          "SKILL.md": "skills/delegate-to-codex/current/SKILL.md"
+        },
+        "claude": {
+          "SKILL.md": "skills/delegate-to-codex/claude/PERSONAL_SKILL.md.in"
         }
       }
     },
