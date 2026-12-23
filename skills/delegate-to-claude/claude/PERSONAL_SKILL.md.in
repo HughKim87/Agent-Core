@@ -113,6 +113,8 @@ requires an external-network approval.
 ## Editing and Security
 
 - Every mode is read-only. This skill does not edit files.
+- The wrapper blocks reads outside the project root and of `.env*`, `*.pem`, and
+  `*.key` files. It does not detect secrets stored in other files.
 - Do not send unrelated context or hidden reasoning.
 - Do not direct Claude to read `.env`, credential, token, private-key, or secret
   files under any circumstances.

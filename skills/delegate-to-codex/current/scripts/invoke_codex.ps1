@@ -212,7 +212,11 @@ if ($effectiveModel -ne "auto") {
 if ($selectedConfiguration.Sandbox -eq "none") {
     $arguments += @("-s", "read-only", "--disable", "shell_tool", "--disable", "unified_exec", "--disable", "view_image")
 } else {
-    $arguments += @("-s", [string]$selectedConfiguration.Sandbox)
+    # Read-only access confined to the project root, with common secret files denied.
+    $arguments += @(
+        "-c", "default_permissions='limited'",
+        "-c", "permissions.limited.filesystem={':workspace_roots'={'.'='read','**/.env*'='deny','**/*.pem'='deny','**/*.key'='deny'}}"
+    )
 }
 
 $arguments += "-"
@@ -343,6 +347,15 @@ try {
     $processStartInfo.Arguments = $processArguments
     $processStartInfo.WorkingDirectory = $resolvedProjectPath
     $processStartInfo.UseShellExecute = $false
+    # The user's global Git config is outside the readable root, and Git fails when it is denied.
+    # Skipping it also drops its safe.directory entries, so trust only this project.
+    $processStartInfo.EnvironmentVariables["GIT_CONFIG_GLOBAL"] = "NUL"
+    $gitRoot = $resolvedProjectPath.Replace("\", "/").TrimEnd("/")
+    $processStartInfo.EnvironmentVariables["GIT_CONFIG_COUNT"] = "2"
+    $processStartInfo.EnvironmentVariables["GIT_CONFIG_KEY_0"] = "safe.directory"
+    $processStartInfo.EnvironmentVariables["GIT_CONFIG_VALUE_0"] = $gitRoot
+    $processStartInfo.EnvironmentVariables["GIT_CONFIG_KEY_1"] = "safe.directory"
+    $processStartInfo.EnvironmentVariables["GIT_CONFIG_VALUE_1"] = "$gitRoot/*"
     $processStartInfo.CreateNoWindow = $true
     $processStartInfo.RedirectStandardInput = $true
     $processStartInfo.RedirectStandardOutput = $true

@@ -99,7 +99,7 @@
     },
     "delegate-to-claude": {
       "scope": "common",
-      "version": "2.0.1",
+      "version": "2.1.0",
       "files": {
         "scripts/invoke_claude.cmd": "skills/delegate-to-claude/current/scripts/invoke_claude.cmd",
         "scripts/invoke_claude.ps1": "skills/delegate-to-claude/current/scripts/invoke_claude.ps1"
@@ -116,7 +116,7 @@
     },
     "delegate-to-codex": {
       "scope": "common",
-      "version": "2.0.1",
+      "version": "2.1.0",
       "files": {
         "scripts/invoke_codex.cmd": "skills/delegate-to-codex/current/scripts/invoke_codex.cmd",
         "scripts/invoke_codex.ps1": "skills/delegate-to-codex/current/scripts/invoke_codex.ps1"

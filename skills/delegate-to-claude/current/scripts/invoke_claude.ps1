@@ -218,7 +218,10 @@ if ([string]::IsNullOrWhiteSpace([string]$selectedConfiguration.Tools)) {
 } else {
     $arguments += @(
         "--tools", [string]$selectedConfiguration.Tools,
-        "--allowedTools", [string]$selectedConfiguration.Tools
+        "--allowedTools", [string]$selectedConfiguration.Tools,
+        # Confine file tools to the project root and deny common secret files.
+        "--restricted",
+        "--disallowedTools", "Read(**/.env*),Read(**/*.pem),Read(**/*.key)"
     )
 }
 

@@ -114,6 +114,11 @@ permission mode can require an approval.
 ## Editing and Security
 
 - Every mode is read-only. This skill does not edit files.
+- The wrapper blocks reads outside the project root and of `.env*`, `*.pem`, and
+  `*.key` files. It does not detect secrets stored in other files.
+- Windows system files stay readable, and so do blocked files that were ever
+  committed, through Git history. Git commands fail when the project root is a
+  submodule or linked worktree, because its Git data is outside the root.
 - Do not send unrelated context or hidden reasoning.
 - Do not direct Codex to read `.env`, credential, token, private-key, or secret
   files under any circumstances.
