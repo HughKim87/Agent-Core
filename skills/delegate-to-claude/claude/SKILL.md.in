@@ -1,6 +1,6 @@
 ---
 name: delegate-to-claude
-description: "Delegate one bounded task to the locally installed Claude Code CLI in headless mode and return structured results for Codex to verify. Use when the user explicitly asks Claude, Claude Code, or Anthropic to perform a single-pass cross-check, code review, challenge, local project investigation, requirements verification, or authorized implementation as an external worker."
+description: "Delegate one bounded task to the locally installed Claude Code CLI in headless mode and return structured results for Codex to verify. Use when the user explicitly asks Claude, Claude Code, or Anthropic to perform a single-pass cross-check, code review, challenge, local project investigation, or requirements verification as an external worker."
 disable-model-invocation: true
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: delegate-to-claude
-description: "Delegate one bounded task to the locally installed Claude Code CLI in headless mode and return structured results for Codex to verify. Use when the user explicitly asks Claude, Claude Code, or Anthropic to perform a single-pass cross-check, code review, challenge, local project investigation, requirements verification, or authorized implementation as an external worker."
+description: "Delegate one bounded task to the locally installed Claude Code CLI in headless mode and return structured results for Codex to verify. Use when the user explicitly asks Claude, Claude Code, or Anthropic to perform a single-pass cross-check, code review, challenge, local project investigation, or requirements verification as an external worker."
 ---
 
 # Delegate to Claude
@@ -54,7 +54,6 @@ Never change account settings or purchase credits.
 - `challenge`: find counterexamples, hidden assumptions, and failure modes.
 - `research`: investigate a bounded part of the local project without editing.
 - `verify`: inspect requirements, tests, and claimed results without editing.
-- `implement`: edit project files. Use only when the user authorized changes.
 
 Do not use `review`, `research`, or `verify` when `crosscheck` can answer from
 the supplied text.
@@ -76,9 +75,6 @@ Resolve the exact project root and read its applicable instructions. Then run:
 ```
 
 Write the original question, candidate result, and exact verification question as UTF-8 without a BOM. Get the SHA-256 with `Get-FileHash -Algorithm SHA256 -LiteralPath`. For multiline or quoted input use the file option so the CMD launcher receives only the path and expected hash. Use `-DryRun` with the same arguments to compare `task_sha256` and `task_length` before the network call. The wrapper rejects a mismatch before authentication. Legacy `-Task` accepts a short single-line argument.
-
-For implementation, pass `-Mode implement`. When parallel editing is useful
-and the target is a Git repository, also pass a unique `-WorktreeName`.
 
 Parse the JSON result, verify its claims with Codex, and report Claude's
 contribution separately from Codex's conclusion.
@@ -118,16 +114,14 @@ requires an external-network approval.
 
 ## Editing and Security
 
-- Default to `crosscheck` or another read-only mode.
-- Do not infer permission to edit from a request to review or verify.
-- Do not let Codex and Claude edit the same files concurrently.
+- Every mode is read-only. This skill does not edit files.
 - Do not send unrelated context or hidden reasoning.
 - Do not direct Claude to read `.env`, credential, token, private-key, or secret
   files under any circumstances.
 - Do not add `Bash`, bypass-permission flags, session continuation, or automatic
   fallback models. Run tests and commands with Codex under normal approvals.
 - Do not ask Claude to commit, push, publish, deploy, delete data, or change
-  external systems unless the user separately authorizes that action.
+  external systems.
 
 ## Failure Handling
 

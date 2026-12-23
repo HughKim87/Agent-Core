@@ -1,6 +1,6 @@
 ---
 name: delegate-to-codex
-description: "Delegate one bounded task to the locally installed Codex CLI in headless mode and return structured results for Claude to verify. Use when the user explicitly asks Codex, GPT, or OpenAI to perform a single-pass cross-check, code review, challenge, local project investigation, requirements verification, or authorized implementation as an external worker."
+description: "Delegate one bounded task to the locally installed Codex CLI in headless mode and return structured results for Claude to verify. Use when the user explicitly asks Codex, GPT, or OpenAI to perform a single-pass cross-check, code review, challenge, local project investigation, or requirements verification as an external worker."
 ---
 
 Core workflow entry v1.

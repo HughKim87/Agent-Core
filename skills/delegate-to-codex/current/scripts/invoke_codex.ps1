@@ -1,7 +1,7 @@
 [CmdletBinding(DefaultParameterSetName="Run")]
 param(
     [Parameter(Mandatory = $true, ParameterSetName="Run")]
-    [ValidateSet("crosscheck", "review", "challenge", "research", "verify", "implement")]
+    [ValidateSet("crosscheck", "review", "challenge", "research", "verify")]
     [string]$Mode,
 
     [Parameter(ParameterSetName="Run")]
@@ -23,9 +23,6 @@ param(
     [Parameter(ParameterSetName="Run")]
     [ValidateRange(0, 900)]
     [int]$TimeoutSeconds = 0,
-
-    [Parameter(ParameterSetName="Run")]
-    [switch]$Worktree,
 
     [Parameter(ParameterSetName="Run")]
     [switch]$AllowRetry,
@@ -117,14 +114,6 @@ $modeConfiguration = @{
         MaxTaskCharacters = 100000
         Instruction = "Verify the stated requirements, implementation, and test coverage by inspection. Do not edit files. Use shell commands only to read files. Identify exact checks Claude should run, then stop."
     }
-    implement = @{
-        Sandbox = "workspace-write"
-        DefaultTimeoutSeconds = 600
-        HardMaxTimeoutSeconds = 900
-        DefaultEffort = "high"
-        MaxTaskCharacters = 100000
-        Instruction = "Implement the bounded task with minimal project-file changes. Use shell commands only to read and edit project files. Do not commit, push, deploy, or change external systems. Finish once the requested edits are complete."
-    }
 }
 
 $selectedConfiguration = $modeConfiguration[$Mode]
@@ -168,10 +157,6 @@ if ($Task.Length -gt [int]$selectedConfiguration.MaxTaskCharacters) {
 $resolvedProjectPath = (Resolve-Path -LiteralPath $ProjectPath).Path
 if (-not (Test-Path -LiteralPath $resolvedProjectPath -PathType Container)) {
     throw "ProjectPath is not a directory: $resolvedProjectPath"
-}
-
-if ($Worktree -and $Mode -ne "implement") {
-    throw "Worktree is supported only in implement mode."
 }
 
 $effectiveTimeoutSeconds = if ($TimeoutSeconds -gt 0) {
@@ -230,10 +215,6 @@ if ($selectedConfiguration.Sandbox -eq "none") {
     $arguments += @("-s", [string]$selectedConfiguration.Sandbox)
 }
 
-if ($Worktree) {
-    $arguments += "--worktree"
-}
-
 $arguments += "-"
 
 $reportedRoot = if ($Mode -eq 'crosscheck') { 'No project access' } else { $resolvedProjectPath }
@@ -251,7 +232,7 @@ $Task
 
 Operating rules:
 - Perform one bounded pass and stop.
-- Work only inside the supplied project or the worktree created for this task.
+- Work only inside the supplied project.
 - Except in crosscheck mode, look for applicable PROJECT_RULES.md, AGENTS.md, and CLAUDE.md files before acting and follow their project instructions.
 - Do not read or modify .env files, credentials, tokens, private keys, or secret stores.
 - Preserve unrelated user changes.
@@ -289,7 +270,6 @@ if ($DryRun) {
         sandbox = [string]$selectedConfiguration.Sandbox
         timeout_seconds = $effectiveTimeoutSeconds
         billing_mode = "not checked (dry run)"
-        worktree = [bool]$Worktree
         task_length = $Task.Length
         task_input = if ($hasTaskFile) { "file" } else { "inline" }
         task_sha256 = $taskSha256
