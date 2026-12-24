@@ -472,12 +472,11 @@ class BaselineTest(unittest.TestCase):
 
 class FaultInjectionTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.tmp = tempfile.mkdtemp()
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.tmp = temporary.name
         self.root = Path(self.tmp)
         build_clean(self.root)
-
-    def tearDown(self) -> None:
-        shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_detects_broken_link(self) -> None:
         (self.root / "rules" / "sample.md").write_text(
@@ -784,7 +783,9 @@ class DerivedArtifactTest(unittest.TestCase):
         from core_check import derived
 
         self.derived = derived
-        self.tmp = tempfile.mkdtemp()
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.tmp = temporary.name
         self.root = Path(self.tmp)
         build_clean(self.root)
         if "upper" not in derived.GENERATORS:
@@ -794,9 +795,6 @@ class DerivedArtifactTest(unittest.TestCase):
             '{"artifacts": [{"source": "source.md", "target": "out.txt", "generator": "upper"}]}\n',
             encoding="utf-8",
         )
-
-    def tearDown(self) -> None:
-        shutil.rmtree(self.tmp, ignore_errors=True)
 
     def _write_artifact(self) -> None:
         entry = self.derived.load_declaration(self.root)[0]
@@ -885,11 +883,10 @@ class ContextTest(unittest.TestCase):
         from core_check import context
 
         self.context = context
-        self.tmp = tempfile.mkdtemp()
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.tmp = temporary.name
         self.core, self.consumer = build_consumer(Path(self.tmp))
-
-    def tearDown(self) -> None:
-        shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_required_is_core_policy_consumer_policy_and_state(self) -> None:
         package = self.context.build(self.core, self.consumer)
@@ -1238,11 +1235,10 @@ class ConsumerBoundaryTest(unittest.TestCase):
 
 class ConsumerContractTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.tmp = tempfile.mkdtemp()
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.tmp = temporary.name
         self.core, self.consumer = build_consumer(Path(self.tmp))
-
-    def tearDown(self) -> None:
-        shutil.rmtree(self.tmp, ignore_errors=True)
 
     def _require_capabilities(self, capabilities: object) -> None:
         policy = self.consumer / "PROJECT_RULES.md"
@@ -1707,11 +1703,10 @@ class PublicInterfaceTest(unittest.TestCase):
         from core_check import cli
 
         self.cli = cli
-        self.tmp = tempfile.mkdtemp()
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.tmp = temporary.name
         self.core, self.consumer = build_consumer(Path(self.tmp))
-
-    def tearDown(self) -> None:
-        shutil.rmtree(self.tmp, ignore_errors=True)
 
     def _run(self, *argv: str) -> tuple[int, dict]:
         import contextlib
@@ -2244,12 +2239,11 @@ class IntegrationGateTest(unittest.TestCase):
         from core_check import gate
 
         self.gate = gate
-        self.tmp = tempfile.mkdtemp()
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.tmp = temporary.name
         self.root = Path(self.tmp)
         build_clean(self.root)
-
-    def tearDown(self) -> None:
-        shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_clean_tree_gate_passes(self) -> None:
         result = self.gate.run(self.root)

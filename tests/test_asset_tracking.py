@@ -70,9 +70,32 @@ class AssetTrackingTest(unittest.TestCase):
         self.assertIn("info/exclude", rows["-notes"]["ignore_rule"]["source"].replace("\\", "/"))
         self.assertEqual(before, (index.read_bytes(), index.stat().st_mtime_ns, self.git("ls-files", "-z")))
 
+    def inspect_as_top(self, *paths):
+        """Run the helper as if nothing existed above the temporary folder, which may sit in a repository."""
+        code = (
+            "import runpy, subprocess, sys\n"
+            "from pathlib import Path\n"
+            "top, helper = Path(sys.argv[1]), sys.argv[2]\n"
+            "run, lstat = subprocess.run, Path.lstat\n"
+            "def limited(*a, **k):\n"
+            "    k['env'] = dict(k['env'], GIT_CEILING_DIRECTORIES=str(top))\n"
+            "    return run(*a, **k)\n"
+            "def hidden(self):\n"
+            "    if self.name in ('.git', 'HEAD', 'objects', 'refs') and self.parent in top.parents:\n"
+            "        raise FileNotFoundError(str(self))\n"
+            "    return lstat(self)\n"
+            "subprocess.run, Path.lstat = limited, hidden\n"
+            "sys.argv = [helper, *sys.argv[3:]]\n"
+            "runpy.run_path(helper, run_name='__main__')\n"
+        )
+        return subprocess.run(
+            [sys.executable, "-B", "-c", code, str(self.root.parent), str(HELPER), "--root", str(self.root), "--", *paths],
+            env=self.env, capture_output=True, encoding="utf-8",
+        )
+
     def test_handles_existing_folder_before_init_and_broken_repository(self):
         (self.root / "model.bin").write_bytes(b"data")
-        result = self.inspect("model.bin")
+        result = self.inspect_as_top("model.bin")
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
         document = json.loads(result.stdout)
         self.assertEqual(document["repository"], "pre_init")
