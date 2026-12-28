@@ -173,7 +173,7 @@
     },
     "respond-to-frustration": {
       "scope": "common",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "files": {
         "SKILL.md": "skills/respond-to-frustration/current/SKILL.md"
       },
