@@ -59,6 +59,7 @@ class ClaudeTaskFileTest(unittest.TestCase):
         self.assertEqual(preview["task_length"], len("short legacy input"))
         self.assertEqual(preview["tools"], "")
         self.assertEqual(preview["max_turns"], 1)
+        self.assertIn("--max-turns 1", preview["claude_arguments"])
         self.assertIn("--tools=", preview["claude_arguments"])
         self.assertIn("--output-format json", preview["claude_arguments"])
         self.assertNotIn("--allowedTools", preview["claude_arguments"])
@@ -75,14 +76,15 @@ class ClaudeTaskFileTest(unittest.TestCase):
                 self.assertFalse(preview["request_sent"])
                 self.assertFalse(preview["allow_retry"])
                 self.assertEqual(preview["tools"], "WebSearch,WebFetch")
-                self.assertEqual(preview["max_turns"], 5)
+                self.assertIsNone(preview["max_turns"])
+                self.assertNotIn("--max-turns", preview["claude_arguments"])
                 self.assertEqual(preview["timeout_seconds"], 300)
                 args = shlex.split(preview["claude_arguments"])
                 for flag in ("-p", "--safe-mode", "--restricted", "--strict-mcp-config",
                              "--no-session-persistence", "--verbose", "--system-prompt"):
                     self.assertEqual(args.count(flag), 1, flag)
                 for flag, value in {
-                    "--model": model, "--permission-mode": "dontAsk", "--max-turns": "5",
+                    "--model": model, "--permission-mode": "dontAsk",
                     "--output-format": "stream-json", "--setting-sources": "",
                     "--tools": "WebSearch,WebFetch", "--allowedTools": "WebSearch,WebFetch",
                 }.items():
@@ -90,13 +92,24 @@ class ClaudeTaskFileTest(unittest.TestCase):
                     self.assertEqual(args[args.index(flag) + 1], value, flag)
                 self.assertFalse({"--resume", "--continue", "--mcp-config", "--fallback-model"} & set(args))
 
-    def test_public_web_rejects_unapproved_model_replay_and_extra_turns(self):
+    def test_public_web_opt_in_limit_and_crosscheck_hard_limit(self):
+        result = self.preview("-Task", "fixture", "-Model", "claude-opus-5-6",
+                              "-MaxTurns", "6", mode="public-web-research")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        preview = json.loads(result.stdout)
+        self.assertEqual(preview["max_turns"], 6)
+        self.assertIn("--max-turns 6", preview["claude_arguments"])
+        blocked = self.preview("-Task", "fixture", "-MaxTurns", "2")
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertIn(b"MaxTurns exceeds", blocked.stderr)
+
+    def test_public_web_rejects_unapproved_model_replay_and_extra_time(self):
         model = ("-Model", "claude-opus-5-6")
         for args, message in [
             ((), b"explicit cross-validation model"),
             (("-Model", "opus"), b"explicit cross-validation model"),
             ((*model, "-AllowRetry"), b"forbids replay"),
-            ((*model, "-MaxTurns", "6"), b"MaxTurns exceeds"),
+            ((*model, "-TimeoutSeconds", "301"), b"TimeoutSeconds exceeds"),
         ]:
             with self.subTest(args=args):
                 result = self.preview("-Task", "fixture", *args, mode="public-web-research")

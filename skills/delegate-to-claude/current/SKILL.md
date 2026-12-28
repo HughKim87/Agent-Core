@@ -97,8 +97,9 @@ the sources cited in the draft match the evidence and support its claims.
 `models_used` retains the CLI usage breakdown, which may include internal
 Haiku 5.5 usage alongside the answering model.
 An answer that merely lists URLs does not pass. The invocation still counts
-as the model's one draft call. Its bounded internal turns permit tool use
-and consume the same subscription allowance.
+as the model's one draft call. For public web research the wrapper omits
+`--max-turns` unless you explicitly pass a positive `-MaxTurns`. The 300-second
+timeout and the same subscription allowance still apply.
 
 ## Network Approval
 

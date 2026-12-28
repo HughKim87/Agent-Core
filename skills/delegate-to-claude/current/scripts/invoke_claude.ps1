@@ -241,8 +241,8 @@ $modeConfiguration = @{
     }
     'public-web-research' = @{
         Tools = "WebSearch,WebFetch"
-        DefaultTurns = 5
-        HardMaxTurns = 5
+        DefaultTurns = $null
+        HardMaxTurns = $null
         DefaultTimeoutSeconds = 300
         HardMaxTimeoutSeconds = 300
         DefaultEffort = "high"
@@ -341,9 +341,9 @@ if (-not (Test-Path -LiteralPath $resolvedProjectPath -PathType Container)) {
 $effectiveMaxTurns = if ($MaxTurns -gt 0) {
     $MaxTurns
 } else {
-    [int]$selectedConfiguration.DefaultTurns
+    $selectedConfiguration.DefaultTurns
 }
-if ($effectiveMaxTurns -gt [int]$selectedConfiguration.HardMaxTurns) {
+if ($null -ne $selectedConfiguration.HardMaxTurns -and $effectiveMaxTurns -gt $selectedConfiguration.HardMaxTurns) {
     throw "MaxTurns exceeds the hard limit for $Mode mode: $($selectedConfiguration.HardMaxTurns)."
 }
 
@@ -372,8 +372,12 @@ $arguments = @(
     "-p",
     "--effort", $effectiveEffort,
     "--safe-mode",
-    "--permission-mode", "dontAsk",
-    "--max-turns", [string]$effectiveMaxTurns,
+    "--permission-mode", "dontAsk"
+)
+if ($null -ne $effectiveMaxTurns) {
+    $arguments += @("--max-turns", [string]$effectiveMaxTurns)
+}
+$arguments += @(
     "--no-session-persistence",
     "--input-format", "text",
     "--output-format", $(if ($publicWeb) { 'stream-json' } else { 'json' })
