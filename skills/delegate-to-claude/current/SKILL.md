@@ -50,6 +50,11 @@ Never change account settings or purchase credits.
 - `crosscheck`: default for a simple second opinion. Give Claude all necessary
   text in a task file. It uses Opus with high effort, receives no project tools,
   and is limited to one Claude response.
+- `public-web-research`: only for the approved independent research draft in
+  four-agent cross-validation. Pass `-Mode public-web-research`, the explicitly
+  assigned Opus 5.6 or Sonnet 5.6 model, and only the approved public question
+  and constraints. Use the same task-file/hash and network approval procedure
+  as for `crosscheck`. Review of peers still uses `crosscheck`.
 - `review`: inspect a specific file set or diff without editing.
 - `challenge`: find counterexamples, hidden assumptions, and failure modes.
 - `research`: investigate a bounded part of the local project without editing.
@@ -81,6 +86,13 @@ contribution separately from Codex's conclusion.
 Report the models listed in `models_used`; label `requested_model` as the request.
 If `models_used` is empty, report that the execution model is unverified.
 
+Public web research must also return wrapper-verified `web_tool_evidence`
+from the CLI event stream for successful search and page retrieval. Check that
+the sources cited in the draft match the evidence and support its claims.
+An answer that merely lists URLs does not pass. The invocation still counts
+as the model's one draft call. Its bounded internal turns permit tool use
+and consume the same subscription allowance.
+
 ## Network Approval
 
 Claude authentication does not grant Codex network permission. `claude -p`
@@ -96,7 +108,7 @@ requires an external-network approval.
 
 ## Hard Stop Rules
 
-- Make at most one Claude call per user request by default. In the four-agent-cross-validation workflow, make only its prescribed calls covered by explicit approval or valid delegation, using a separate one-response crosscheck for each stage. For those stages, share earlier answers only as the approved workflow inputs. Keep the remaining hard stops.
+- Make at most one Claude call per user request by default. In four-agent cross-validation, make only the prescribed approved calls, one fresh invocation per model per stage. Use one-response crosscheck unless the independent draft explicitly needs approved public web research. For assessment, share earlier answers only as the approved workflow inputs. Keep the remaining hard stops.
 - After receiving Claude's result, return to Codex for adjudication. Only
   transfer an earlier answer as an approved input to a separate stage of
   four-agent-cross-validation. Keep each invocation in a fresh session.
@@ -115,6 +127,10 @@ requires an external-network approval.
 ## Editing and Security
 
 - Every mode is read-only. This skill does not edit files.
+- Public web research exposes only WebSearch and WebFetch. It excludes local
+  and project file tools, commands, MCP servers, and session continuation.
+  Use public pages without signing in. Never pass private inputs, local paths,
+  credentials, or peer answers to this mode. Do not replay it on failure.
 - The wrapper blocks reads outside the project root and of `.env*`, `*.pem`, and
   `*.key` files. It does not detect secrets stored in other files.
 - Do not send unrelated context or hidden reasoning.

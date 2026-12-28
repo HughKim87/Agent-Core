@@ -86,9 +86,10 @@
     },
     "four-agent-cross-validation": {
       "scope": "common",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "files": {
-        "SKILL.md": "skills/four-agent-cross-validation/current/SKILL.md"
+        "SKILL.md": "skills/four-agent-cross-validation/current/SKILL.md",
+        "scripts/check_research.py": "skills/four-agent-cross-validation/current/scripts/check_research.py"
       },
       "agent_files": {
         "codex": {
@@ -99,7 +100,7 @@
     },
     "delegate-to-claude": {
       "scope": "common",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "files": {
         "scripts/invoke_claude.cmd": "skills/delegate-to-claude/current/scripts/invoke_claude.cmd",
         "scripts/invoke_claude.ps1": "skills/delegate-to-claude/current/scripts/invoke_claude.ps1"
