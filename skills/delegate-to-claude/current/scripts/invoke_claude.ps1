@@ -138,21 +138,45 @@ function Read-PublicWebResult([string]$Output, [string]$ExpectedModel) {
         }
     }
     if ($null -eq $result) { throw 'Missing Claude result event.' }
-    $outputModels = @($result.modelUsage.PSObject.Properties | Where-Object { $_.Value.outputTokens -gt 0 })
-    if ($outputModels.Count -ne 1 -or $outputModels[0].Value.provider -ne 'firstParty') {
-        throw 'Claude public web research model could not be verified.'
+    if ($result.is_error -eq $true) {
+        $apiStatus = [string]$result.api_error_status
+        $statusContext = if ($apiStatus -match '\A[45][0-9]{2}\z') { " (HTTP $apiStatus)" } else { '' }
+        throw "Claude Code reported an error result${statusContext}. Do not retry automatically."
     }
-    $actualModel = $outputModels[0].Value.canonicalModel
-    if (-not $actualModel) { $actualModel = $outputModels[0].Name }
-    if ($actualModel -cne $ExpectedModel -or
-        @($eventModels | Where-Object { $_ -cnotin @($ExpectedModel, $outputModels[0].Name) }).Count -gt 0) {
-        throw 'Claude public web research model could not be verified.'
+    $outputModels = @(foreach ($entry in $result.modelUsage.PSObject.Properties) {
+        if ($entry.Value.outputTokens -gt 0) {
+            [pscustomobject]@{
+                Key = $entry.Name
+                Model = if ($entry.Value.canonicalModel) { $entry.Value.canonicalModel } else { $entry.Name }
+                Provider = $entry.Value.provider
+            }
+        }
+    })
+    # Claude Code can account for Haiku internally during web research. Confirm
+    # the requested model from both usage and assistant events, not usage alone.
+    $primary = @($outputModels | Where-Object { $_.Model -ceq $ExpectedModel })
+    $otherModels = @($outputModels | Where-Object { $_.Model -cne $ExpectedModel })
+    if ($primary.Count -ne 1 -or
+        @($outputModels | Where-Object { $_.Provider -cne 'firstParty' }).Count -gt 0 -or
+        $otherModels.Count -gt 1 -or
+        ($otherModels.Count -eq 1 -and $otherModels[0].Model -cne 'claude-haiku-5-5')) {
+        $reportedModels = @($outputModels | ForEach-Object {
+            $name = if ($_.Model -cmatch '\A[a-zA-Z0-9._-]{1,80}\z') { $_.Model } else { '<unknown>' }
+            $provider = if ($_.Provider -cmatch '\A[a-zA-Z]{1,30}\z') { $_.Provider } else { '<missing>' }
+            "$name/$provider"
+        }) -join ', '
+        $verifiedTools = @($evidence | ForEach-Object { $_.tool } | Sort-Object -Unique) -join ', '
+        throw "Claude public web research model could not be verified. Output models: [$reportedModels]. Verified web tools: [$verifiedTools]."
+    }
+    if ($eventModels.Count -eq 0 -or
+        @($eventModels | Where-Object { $_ -cnotin @($ExpectedModel, $primary[0].Key) }).Count -gt 0) {
+        throw 'Claude public web research model could not be verified from assistant events.'
     }
     if (-not ($evidence | Where-Object { $_.tool -eq 'WebSearch' }) -or
         -not ($evidence | Where-Object { $_.tool -eq 'WebFetch' })) {
         throw 'Claude public web research requires verified successful WebSearch and WebFetch events.'
     }
-    return @{ Result = $result; Evidence = @($evidence.ToArray()) }
+    return @{ Result = $result; Evidence = @($evidence.ToArray()); VerifiedModel = $primary[0].Model }
 }
 
 function Resolve-ClaudeCodeExecutable {
@@ -163,6 +187,31 @@ function Resolve-ClaudeCodeExecutable {
     $candidate = Get-Command -Name 'claude.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $candidate) { throw "Native Claude Code CLI (claude.exe) not found in the user installation or PATH." }
     return Get-Item -LiteralPath $candidate.Source
+}
+
+function Assert-PublicWebClaudeVersion([string]$InstalledVersion) {
+    # Claude Code 2.1.354 introduced both permitted 5.6 model IDs.
+    $minimumVersion = [version]'2.1.354'
+    $parsedVersion = $null
+    if (-not [version]::TryParse($InstalledVersion, [ref]$parsedVersion) -or
+        $parsedVersion -lt $minimumVersion) {
+        throw "Public web research with Claude 5.6 requires Claude Code $minimumVersion or newer (found '$InstalledVersion'). Run 'claude update' and verify with -CheckCli. No request was sent."
+    }
+}
+
+function Read-ClaudeExitResultSubtype([string]$Output, [bool]$Stream) {
+    $records = if ($Stream) { $Output -split '\r?\n' } else { ,$Output }
+    foreach ($record in $records) {
+        if ([string]::IsNullOrWhiteSpace($record)) { continue }
+        try {
+            $event = ConvertFrom-Json -InputObject $record -ErrorAction Stop
+        } catch {
+            continue
+        }
+        if ($event.type -ceq 'result' -and $event.subtype -cmatch '\Aerror_[a-z0-9_]{1,60}\z') {
+            return [string]$event.subtype
+        }
+    }
 }
 
 if ($PSCmdlet.ParameterSetName -eq "Check") {
@@ -424,6 +473,9 @@ if ($DryRun) {
 }
 
 $claudeCommand = Resolve-ClaudeCodeExecutable
+if ($publicWeb) {
+    Assert-PublicWebClaudeVersion $claudeCommand.VersionInfo.ProductVersion
+}
 foreach ($key in @("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL",
                     "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")) {
     if (Test-Path -LiteralPath "Env:$key") {
@@ -541,7 +593,9 @@ try {
         if ($stderrText.Length -gt 4000) {
             $stderrText = $stderrText.Substring(0, 4000)
         }
-        throw "Claude Code exited with code ${claudeExitCode}: $stderrText"
+        $subtype = Read-ClaudeExitResultSubtype -Output $stdoutText -Stream $publicWeb
+        $resultContext = if ($subtype) { " (result subtype: $subtype)" } else { '' }
+        throw "Claude Code exited with code ${claudeExitCode}${resultContext}: $stderrText"
     }
 
     $webEvidence = $null
@@ -628,7 +682,10 @@ try {
         }
         result = $workerResult
     }
-    if ($publicWeb) { $response['web_tool_evidence'] = $webEvidence }
+    if ($publicWeb) {
+        $response['verified_model'] = $publicWebResult.VerifiedModel
+        $response['web_tool_evidence'] = $webEvidence
+    }
     $response | ConvertTo-Json -Depth 12
 } finally {
     if ($claudeProcess) {

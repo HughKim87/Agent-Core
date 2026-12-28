@@ -23,6 +23,10 @@ not prove a login, an available allowance or a successful model response.
 For a login question, use `claude auth status --json` and report only the login state and provider.
 Use the dedicated wrapper once. Do not send a test prompt for a setup question.
 
+Public web research with Opus 5.6 or Sonnet 5.6 requires Claude Code 2.1.354
+or later. The wrapper checks the executable version before authentication.
+If it is older, update Claude Code and confirm the executable with `-CheckCli`.
+
 ## Local preview
 
 Use `-DryRun` only to inspect the planned arguments, limits and working directory.
@@ -89,6 +93,9 @@ If `models_used` is empty, report that the execution model is unverified.
 Public web research must also return wrapper-verified `web_tool_evidence`
 from the CLI event stream for successful search and page retrieval. Check that
 the sources cited in the draft match the evidence and support its claims.
+`verified_model` identifies the model that answered in public web mode.
+`models_used` retains the CLI usage breakdown, which may include internal
+Haiku 5.5 usage alongside the answering model.
 An answer that merely lists URLs does not pass. The invocation still counts
 as the model's one draft call. Its bounded internal turns permit tool use
 and consume the same subscription allowance.

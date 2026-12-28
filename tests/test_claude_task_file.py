@@ -103,6 +103,54 @@ class ClaudeTaskFileTest(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message, result.stderr)
 
+    def test_public_web_cli_version_and_exit_diagnostics(self):
+        harness = r"""
+$ErrorActionPreference = 'Stop'
+$ast = [System.Management.Automation.Language.Parser]::ParseFile(
+    (Resolve-Path invoke_claude.ps1).Path, [ref]$null, [ref]$null)
+$helpers = $ast.FindAll({
+    param($node)
+    $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+    $node.Name -in @('Assert-PublicWebClaudeVersion', 'Read-ClaudeExitResultSubtype')
+}, $false)
+foreach ($helper in $helpers) { . ([scriptblock]::Create($helper.Extent.Text)) }
+$inputData = ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())
+foreach ($version in $inputData.versions) {
+    try {
+        Assert-PublicWebClaudeVersion $version
+        Write-Output 'accepted'
+    } catch {
+        Write-Output $_.Exception.Message
+    }
+}
+foreach ($record in $inputData.records) {
+    $subtype = Read-ClaudeExitResultSubtype $record.output $record.stream
+    if ($subtype) { Write-Output $subtype } else { Write-Output 'no subtype' }
+}
+"""
+        result = json.dumps({"type": "result", "subtype": "error_during_execution",
+                             "errors": ["details to keep out of the exception"]})
+        stream = '\n'.join(['{"type":"assistant","subtype":"error_internal"}', result])
+        inputs = {
+            "versions": ["2.1.347.0", "", "2.1.354", "2.1.358.0"],
+            "records": [
+                {"output": result, "stream": False},
+                {"output": stream, "stream": True},
+                {"output": '{"type":"result","subtype":"error_private text"}', "stream": True},
+            ],
+        }
+        proc = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", harness],
+            input=json.dumps(inputs).encode(), capture_output=True, cwd=LAUNCHER.parent, timeout=30,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        old, unknown, *rest = proc.stdout.decode().splitlines()
+        for blocked in (old, unknown):
+            self.assertIn("requires Claude Code 2.1.354 or newer", blocked)
+            self.assertIn("No request was sent", blocked)
+        self.assertEqual(rest, ["accepted", "accepted", "error_during_execution",
+                                "error_during_execution", "no subtype"])
+
     def test_public_web_requires_matching_tool_results_and_effective_model(self):
         # Parse the wrapper without executing its authentication or process startup code.
         harness = r"""
@@ -124,9 +172,9 @@ $helpers = $ast.FindAll({
     $node.Name -in @('Test-PublicWebUrl', 'Read-PublicWebResult')
 }, $false)
 foreach ($helper in $helpers) { . ([scriptblock]::Create($helper.Extent.Text)) }
-foreach ($stream in (ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd()))) {
+foreach ($fixture in (ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd()))) {
     try {
-        Read-PublicWebResult $stream 'claude-opus-5-6' | ConvertTo-Json -Compress -Depth 12
+        Read-PublicWebResult $fixture.stream $fixture.model | ConvertTo-Json -Compress -Depth 12
     } catch {
         @{error = $_.Exception.Message} | ConvertTo-Json -Compress
     }
@@ -153,7 +201,10 @@ foreach ($stream in (ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())))
         fetch = [call("WebFetch", "b", url=url), reply("b", "public report text")]
         valid = [init, *search, *fetch, result]
         alias = dict(result, modelUsage={"alias": dict(usage, canonicalModel=model)})
-        cases = {"ok": valid, "canonical": [*valid[:-1], alias]}
+        haiku = "claude-haiku-5-5"
+        with_haiku = dict(result, modelUsage={model: usage, haiku: usage})
+        cases = {"ok": valid, "canonical": [*valid[:-1], alias],
+                 "internal Haiku accounting": [*valid[:-1], with_haiku]}
         errors = {}
         for name, events in {
             "no search": fetch,
@@ -183,8 +234,17 @@ foreach ($stream in (ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())))
         wrong_assistant = dict(search[0], message=dict(search[0]["message"], model=other))
         cases["assistant model mismatch"] = [init, wrong_assistant, search[1], *fetch, result]
         errors["assistant model mismatch"] = "model could not be verified"
+        haiku_assistant = dict(search[0], message=dict(search[0]["message"], model=haiku))
+        cases["Haiku assistant despite requested usage"] = [
+            init, haiku_assistant, search[1], *fetch, with_haiku,
+        ]
+        errors["Haiku assistant despite requested usage"] = "model could not be verified"
+        cases["no assistant events"] = [init, with_haiku]
+        errors["no assistant events"] = "model could not be verified"
         for name, models in {
             "absent": {}, "wrong": {other: usage}, "multiple": {model: usage, other: usage},
+            "Haiku only": {haiku: usage},
+            "third-party Haiku": {model: usage, haiku: dict(usage, provider="gateway")},
             "contradiction": {model: dict(usage, canonicalModel=other)},
             "wrong provider": {model: dict(usage, provider="other")},
             "no output": {model: dict(usage, outputTokens=0)},
@@ -192,10 +252,19 @@ foreach ($stream in (ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())))
             cases[name] = [*valid[:-1], dict(result, modelUsage=models)]
             errors[name] = "model could not be verified"
 
-        streams = ["\n".join(map(json.dumps, events)) for events in cases.values()]
+        sonnet_case = "Sonnet with internal Haiku accounting"
+        cases[sonnet_case] = [
+            dict(event, message=dict(event["message"], model=other)) if event["type"] == "assistant"
+            else dict(event, modelUsage={other: usage, haiku: usage}) if event["type"] == "result"
+            else event
+            for event in cases["internal Haiku accounting"]
+        ]
+        fixtures = [{"model": other if name == sonnet_case else model,
+                     "stream": "\n".join(map(json.dumps, events))}
+                    for name, events in cases.items()]
         proc = subprocess.run(
             ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", harness],
-            input=json.dumps(streams).encode(), capture_output=True, cwd=LAUNCHER.parent, timeout=30,
+            input=json.dumps(fixtures).encode(), capture_output=True, cwd=LAUNCHER.parent, timeout=30,
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         rows = proc.stdout.splitlines()
@@ -207,6 +276,7 @@ foreach ($stream in (ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())))
                     self.assertIn(errors[name], parsed["error"])
                 else:
                     self.assertEqual(parsed["Result"], cases[name][-1])
+                    self.assertEqual(parsed["VerifiedModel"], other if name == sonnet_case else model)
                     search_hit, opened = parsed["Evidence"]
                     self.assertEqual(search_hit["query"], "reports")
                     self.assertEqual(search_hit["result_urls"], [url])
