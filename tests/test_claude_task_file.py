@@ -162,6 +162,8 @@ foreach ($stream in (ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd())))
             "failed search": [search[0], reply("a", url, True), *fetch],
             "failed fetch": [*search, fetch[0], reply("b", "denied", True)],
             "unflagged denial": [*search, fetch[0], reply("b", "denied")],
+            "array denial": [*search, fetch[0], reply("b", [{"type": "text", "text": "denied"}])],
+            "zero status": [*search, fetch[0], dict(reply("b", "Access denied"), tool_use_result={"code": 0})],
             "private fetch": [*search, call("WebFetch", "b", url="http://127.0.0.1/"), fetch[1]],
             "redirect": [*search, fetch[0], dict(fetch[1], tool_use_result={"code": 302})],
             "wrong id": [*search, fetch[0], reply("c", "text")],

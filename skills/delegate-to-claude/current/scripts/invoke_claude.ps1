@@ -112,10 +112,21 @@ function Read-PublicWebResult([string]$Output, [string]$ExpectedModel) {
             if ($isSearch -and (-not $call.input.query -or $links.Count -eq 0)) { continue }
             if (-not $isSearch) {
                 $fetch = $event.tool_use_result
-                if (-not (Test-PublicWebUrl $call.input.url) -or -not $block.content -or
+                $fetchText = @(
+                    foreach ($part in $block.content) {
+                        if ($part -is [string]) { $part.Trim() }
+                        elseif ($part.type -eq 'text' -and $part.text) { $part.text.Trim() }
+                        elseif ($part.content -is [string]) { $part.content.Trim() }
+                        elseif ($part.content.source.type -eq 'text' -and $part.content.source.data) {
+                            $part.content.source.data.Trim()
+                        }
+                    }
+                ) -join "`n"
+                if (-not (Test-PublicWebUrl $call.input.url) -or [string]::IsNullOrWhiteSpace($fetchText) -or
                     ($fetch.url -and -not (Test-PublicWebUrl $fetch.url)) -or
-                    ($fetch.code -and ([int]$fetch.code -lt 200 -or [int]$fetch.code -ge 300)) -or
-                    $resultText -match '(?i)^"(denied|error\b|unable to fetch|failed to fetch|redirect)') { continue }
+                    ($block.content.url -and -not (Test-PublicWebUrl $block.content.url)) -or
+                    ($null -ne $fetch.code -and ([int]$fetch.code -lt 200 -or [int]$fetch.code -ge 300)) -or
+                    $fetchText -match '(?im)^\s*(access denied|denied|error\b|unable to fetch|failed to fetch|redirect)') { continue }
             }
             $evidence.Add([ordered]@{
                 tool = if ($isSearch) { 'WebSearch' } else { 'WebFetch' }
